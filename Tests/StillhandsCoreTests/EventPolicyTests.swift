@@ -42,7 +42,6 @@ import Testing
         var p = locked([.keyboard])
         #expect(p.decide(Self.plainKeyDown) == .block)
         #expect(p.decide(.keyUp(keyCode: 0)) == .block)
-        #expect(p.decide(.flagsChanged) == .pass)
         #expect(p.decide(.systemDefined(subtype: 8)) == .block)
         #expect(p.decide(.systemDefined(subtype: 7)) == .pass)
         #expect(p.decide(.click) == .pass)

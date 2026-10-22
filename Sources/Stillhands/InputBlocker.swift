@@ -29,8 +29,15 @@ final class InputBlocker {
         state.$isRecording.sink { [weak self] in self?.policy.isRecording = $0 }.store(in: &bag)
     }
 
-    private static let eventMask: CGEventMask = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 14, 18, 19, 20, 22, 25, 26, 27, 29, 30, 31, 32, 34]
-        .reduce(0) { $0 | (1 << $1) }
+    private static let kinds: [StillhandsCore.EventKind: [NSEvent.EventType]] = [
+        .click: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp],
+        .pointerMove: [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged],
+        .scroll: [.scrollWheel],
+        .gesture: [.rotate, .beginGesture, .endGesture, .gesture, .magnify, .swipe, .smartMagnify, .pressure],
+    ]
+
+    private static let eventMask: CGEventMask = ([.keyDown, .keyUp, .systemDefined] + kinds.values.joined())
+        .reduce(0) { $0 | (1 << $1.rawValue) }
 
     func start() {
         guard tap == nil else { return }
@@ -82,21 +89,16 @@ final class InputBlocker {
     }
 
     private static func kind(of type: CGEventType, _ event: CGEvent) -> StillhandsCore.EventKind {
-        switch type.rawValue {
-        case 10:
+        switch NSEvent.EventType(rawValue: UInt(type.rawValue)) {
+        case .keyDown:
             return .keyDown(
                 keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)),
                 flags: event.flags.rawValue,
                 autorepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0
             )
-        case 11: return .keyUp(keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)))
-        case 12: return .flagsChanged
-        case 14: return .systemDefined(subtype: NSEvent(cgEvent: event)?.subtype.rawValue ?? 0)
-        case 5, 6, 7, 27: return .pointerMove
-        case 1, 2, 3, 4, 25, 26: return .click
-        case 22: return .scroll
-        case 18, 19, 20, 29, 30, 31, 32, 34: return .gesture
-        default: return .other
+        case .keyUp: return .keyUp(keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)))
+        case .systemDefined: return .systemDefined(subtype: NSEvent(cgEvent: event)?.subtype.rawValue ?? 0)
+        case let t: return kinds.first { $0.value.contains { $0 == t } }?.key ?? .other
         }
     }
 

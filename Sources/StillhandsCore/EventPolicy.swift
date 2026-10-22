@@ -2,10 +2,9 @@ public enum InputCategory: String, CaseIterable, Codable, Sendable {
     case keyboard, clicks, pointer
 }
 
-public enum EventKind: Equatable, Sendable {
+public enum EventKind: Hashable, Sendable {
     case keyDown(keyCode: UInt16, flags: UInt64, autorepeat: Bool)
     case keyUp(keyCode: UInt16)
-    case flagsChanged
     case systemDefined(subtype: Int16)
     case pointerMove
     case click
@@ -54,7 +53,7 @@ public struct EventPolicy: Sendable {
             return active.contains(.clicks) ? .block : .pass
         case .pointerMove:
             return active.contains(.pointer) ? .blockAndWarp : .pass
-        case .flagsChanged, .other:
+        case .other:
             return .pass
         }
     }
