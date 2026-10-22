@@ -14,9 +14,11 @@ jobs:
     runs-on: macos-15
     env:
       GH_TOKEN: ${{ github.token }}
-      TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+      HAS_TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
 
       - name: Read version
         id: version
@@ -49,7 +51,9 @@ jobs:
             --generate-notes
 
       - name: Update Homebrew tap
-        if: steps.check.outputs.exists == 'false' && env.TAP_DEPLOY_KEY != ''
+        if: steps.check.outputs.exists == 'false' && env.HAS_TAP_KEY == 'true'
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
         run: |
           VERSION=${{ steps.version.outputs.version }}
           SHA256=$(shasum -a 256 "dist/Stillhands-$VERSION.zip" | cut -d' ' -f1)
