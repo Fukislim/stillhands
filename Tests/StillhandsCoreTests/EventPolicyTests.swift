@@ -74,4 +74,10 @@ import Testing
         p.isRecording = true
         #expect(p.decide(Self.shortcutDown) == .pass)
     }
+
+    @Test func shortcutUnlocksEvenWhileRecording() {
+        var p = locked([.keyboard])
+        p.isRecording = true
+        #expect(p.decide(Self.shortcutDown) == .toggle)
+    }
 }

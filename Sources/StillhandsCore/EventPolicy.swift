@@ -32,7 +32,7 @@ public struct EventPolicy: Sendable {
     public mutating func decide(_ event: EventKind) -> Decision {
         switch event {
         case let .keyDown(code, flags, autorepeat)
-            where !isRecording && shortcut.matches(keyCode: code, cgFlags: flags):
+            where (isLocked || !isRecording) && shortcut.matches(keyCode: code, cgFlags: flags):
             if autorepeat { return .swallow }
             swallowKeyUp = code
             return .toggle
