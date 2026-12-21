@@ -9,12 +9,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBar!
     private var permissionTimer: Timer?
     private var photoAccess: AnyCancellable?
+    private var faceAccess: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         state = AppState(store: .standard)
-        let camera = TouchCamera(feed: CameraFeed())
+        let feed = CameraFeed()
+        let camera = TouchCamera(feed: feed)
         camera.prune()
-        blocker = InputBlocker(state: state, hud: HUD(), cover: ScreenCover(), camera: camera)
+        blocker = InputBlocker(state: state, hud: HUD(), cover: ScreenCover(), camera: camera, faceCheck: FaceCheck(feed: feed))
         settings = SettingsWindow(state: state)
         menuBar = MenuBar(state: state, actions: MenuBar.Actions(
             lock: { [blocker] in blocker?.lock() },
@@ -28,6 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.state.photoOnTouch = false
                 PrivacyPane.camera.open()
             }
+        }
+        faceAccess = state.$unlockWithFace.filter { $0 }.sink { [weak self] _ in
+            CameraFeed.requestAccess { self?.state.cameraAllowed = $0 }
         }
 
         if AXIsProcessTrusted() {
