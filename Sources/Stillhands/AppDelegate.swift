@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         state = AppState(store: .standard)
-        let camera = TouchCamera()
+        let camera = TouchCamera(feed: CameraFeed())
         camera.prune()
         blocker = InputBlocker(state: state, hud: HUD(), cover: ScreenCover(), camera: camera)
         settings = SettingsWindow(state: state)
@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ))
         menuBar.install()
         photoAccess = state.$photoOnTouch.filter { $0 }.sink { [weak self] _ in
-            TouchCamera.requestAccess { granted in
+            CameraFeed.requestAccess { granted in
                 guard !granted else { return }
                 self?.state.photoOnTouch = false
                 PrivacyPane.camera.open()
