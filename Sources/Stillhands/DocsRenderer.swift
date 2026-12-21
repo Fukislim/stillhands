@@ -12,8 +12,9 @@ enum DocsRenderer {
 
         render(MenuReplica(items: items, appearance: .aqua), .aqua, outputDir, "menu-light.png")
         render(MenuReplica(items: items, appearance: .darkAqua), .darkAqua, outputDir, "menu-dark.png")
-        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state)) }, .aqua, outputDir, "settings-light.png")
-        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state)) }, .darkAqua, outputDir, "settings-dark.png")
+        let faceSetup = FaceSetup(state: state, feed: CameraFeed())
+        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state), faceSetup: faceSetup) }, .aqua, outputDir, "settings-light.png")
+        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state), faceSetup: faceSetup) }, .darkAqua, outputDir, "settings-dark.png")
         render(HUDBackdrop(), .darkAqua, outputDir, "hud.png")
     }
 

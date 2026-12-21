@@ -7,6 +7,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         var lock: () -> Void = {}
         var unlock: () -> Void = {}
         var openSettings: () -> Void = {}
+        var toggleFace: () -> Void = {}
     }
 
     let menu = NSMenu()
@@ -83,6 +84,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
         autoUnlock.submenu = autoUnlockMenu()
         menu.addItem(autoUnlock)
         menu.addItem(toggle("Require Touch ID", \.unlockWithTouchID, enabled: unlocked))
+        let face = ActionItem("Unlock with Face", handler: actions.toggleFace)
+        face.state = state.unlockWithFace ? .on : .off
+        face.isEnabled = unlocked
+        menu.addItem(face)
         menu.addItem(ActionItem("Settings…", key: ",", handler: actions.openSettings))
 
         menu.addItem(.separator())

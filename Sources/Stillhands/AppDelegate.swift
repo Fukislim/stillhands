@@ -17,11 +17,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let camera = TouchCamera(feed: feed)
         camera.prune()
         blocker = InputBlocker(state: state, hud: HUD(), cover: ScreenCover(), camera: camera, faceCheck: FaceCheck(feed: feed))
-        settings = SettingsWindow(state: state)
+        let faceSetup = FaceSetup(state: state, feed: feed)
+        if !faceSetup.isReady { state.unlockWithFace = false }
+        settings = SettingsWindow(state: state, faceSetup: faceSetup)
         menuBar = MenuBar(state: state, actions: MenuBar.Actions(
             lock: { [blocker] in blocker?.lock() },
             unlock: { [blocker] in blocker?.requestUnlock() },
-            openSettings: { [settings] in settings?.show() }
+            openSettings: { [settings] in settings?.show() },
+            toggleFace: { [state, settings] in
+                guard let state, let settings else { return }
+                if state.unlockWithFace {
+                    state.unlockWithFace = false
+                } else if faceSetup.isReady {
+                    state.unlockWithFace = true
+                } else {
+                    settings.show()
+                    faceSetup.begin()
+                }
+            }
         ))
         menuBar.install()
         photoAccess = state.$photoOnTouch.filter { $0 }.sink { [weak self] _ in
