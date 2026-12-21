@@ -4,7 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- **Unlock with face** (optional, off by default): touch the locked Mac, look at the camera and blink 3 times. Works next to the shortcut and Touch ID. Turning it on downloads an 18 MB face model from this repository's GitHub releases once; nothing is uploaded. Less secure and less battle-tested than Touch ID: a video of you can fool it.
+
 ### Changed
+- Homebrew's `zap` also removes `~/Library/Application Support/Stillhands`.
 - The photo folder is readable only by your user account and left out of Time Machine backups.
 
 ### Fixed
