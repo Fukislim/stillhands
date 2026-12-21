@@ -31,4 +31,18 @@ import Testing
         #expect(shots.suffix(5) == Array(repeating: false, count: 5))
         #expect(log.touches == TouchLog.maxPhotos + 5)
     }
+
+    @Test(arguments: [
+        ([], 0, 0),
+        ([0], 1, 0),
+        ([0], 5, 1),
+        ([0, 5], 6, 1),
+        ([0, 0.5, 1], 1.5, 0),
+    ] as [([TimeInterval], TimeInterval, Int)])
+    func touchesBeforeTheCurrentBurst(offsets: [TimeInterval], at: TimeInterval, expected: Int) {
+        var log = TouchLog()
+        let start = Date(timeIntervalSince1970: 0)
+        for offset in offsets { _ = log.touch(at: start.addingTimeInterval(offset)) }
+        #expect(log.touchesBeforeBurst(at: start.addingTimeInterval(at)) == expected)
+    }
 }

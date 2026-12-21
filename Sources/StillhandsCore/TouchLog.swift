@@ -22,4 +22,9 @@ public struct TouchLog: Sendable {
         lastPhoto = now
         return true
     }
+
+    public func touchesBeforeBurst(at now: Date) -> Int {
+        guard let lastTouch, now.timeIntervalSince(lastTouch) < Self.burstGap else { return touches }
+        return touches - 1
+    }
 }

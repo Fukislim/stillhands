@@ -34,6 +34,12 @@ import Testing
              effects: [.unlock(message: "Unlocked")], phase: .unlocked),
         Case(name: "Touch ID result without a request is ignored", touchID: true, events: [.touchID(.verified)],
              effects: [.none], phase: .locked),
+        Case(name: "face unlocks", events: [.faceVerified],
+             effects: [.unlock(message: "Unlocked with face")], phase: .unlocked),
+        Case(name: "face unlocks while Touch ID is asked", touchID: true, events: [.unlockRequested, .faceVerified, .touchID(.failed)],
+             effects: [.verify, .unlock(message: "Unlocked with face"), .none], phase: .unlocked),
+        Case(name: "face result after unlock is ignored", events: [.unlockRequested, .faceVerified],
+             effects: [.unlock(message: "Unlocked"), .none], phase: .unlocked),
     ]
 
     static let start = Date(timeIntervalSince1970: 0)
@@ -47,7 +53,7 @@ import Testing
 
     @Test func eventsWhileUnlockedDoNothing() {
         var session = LockSession()
-        #expect([.unlockRequested, .safetyTimer, .quit, .touchID(.verified)].map { session.handle($0) } == [LockSession.Effect](repeating: .none, count: 4))
+        #expect([.unlockRequested, .safetyTimer, .quit, .touchID(.verified), .faceVerified].map { session.handle($0) } == [LockSession.Effect](repeating: .none, count: 5))
         #expect(session.phase == .unlocked)
     }
 
@@ -77,5 +83,34 @@ import Testing
         session.lock(at: Self.start.addingTimeInterval(60), requireTouchID: false)
         session.photoSaved(takenAt: Self.start.addingTimeInterval(10))
         #expect(session.savedPhotos == 0)
+    }
+
+    @Test func faceAttemptsArePacedPerLock() {
+        var session = LockSession()
+        let whileUnlocked = session.startFaceAttempt(at: Self.start)
+        session.lock(at: Self.start, requireTouchID: false)
+        let whileLocked = [0, 5, 12].map { session.startFaceAttempt(at: Self.start.addingTimeInterval($0)) }
+        session.lock(at: Self.start.addingTimeInterval(13), requireTouchID: false)
+        let afterLockingAgain = session.startFaceAttempt(at: Self.start.addingTimeInterval(14))
+        #expect(!whileUnlocked)
+        #expect(whileLocked == [true, false, true])
+        #expect(afterLockingAgain)
+    }
+
+    @Test(arguments: [
+        ([0, 5], 5, [6], "Unlocked with face, touched once while locked"),
+        ([5], 5, [6], "Unlocked with face"),
+        ([0], 5, [], "Unlocked with face, touched once while locked"),
+        ([0, 3, 6], 7, [], "Unlocked with face, touched 2× while locked"),
+    ] as [([TimeInterval], TimeInterval, [TimeInterval], String)])
+    func faceUnlockLeavesOutTheOwnersTouch(before: [TimeInterval], startedAt: TimeInterval, after: [TimeInterval], message: String) {
+        var session = LockSession()
+        session.lock(at: Self.start, requireTouchID: false)
+        for offset in before { _ = session.touch(at: Self.start.addingTimeInterval(offset)) }
+        let started = session.startFaceAttempt(at: Self.start.addingTimeInterval(startedAt))
+        for offset in after { _ = session.touch(at: Self.start.addingTimeInterval(offset)) }
+        let effect = session.handle(.faceVerified)
+        #expect(started)
+        #expect(effect == .unlock(message: message))
     }
 }

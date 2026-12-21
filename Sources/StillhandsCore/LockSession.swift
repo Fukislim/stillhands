@@ -3,7 +3,7 @@ import Foundation
 public struct LockSession: Sendable {
     public enum Phase: Equatable, Sendable { case unlocked, locked, verifying }
     public enum Verification: Equatable, Sendable { case verified, unavailable, failed }
-    public enum Event: Equatable, Sendable { case unlockRequested, safetyTimer, quit, touchID(Verification) }
+    public enum Event: Equatable, Sendable { case unlockRequested, safetyTimer, quit, touchID(Verification), faceVerified }
     public enum Effect: Equatable, Sendable { case none, verify, stillLocked, unlock(message: String) }
 
     public private(set) var phase = Phase.unlocked
@@ -11,6 +11,8 @@ public struct LockSession: Sendable {
     private var requireTouchID = false
     private var lockedAt: Date?
     private var touchLog = TouchLog()
+    private var pacer = AttemptPacer()
+    private var touchesBeforeFace = 0
 
     public init() {}
 
@@ -19,11 +21,19 @@ public struct LockSession: Sendable {
         self.requireTouchID = requireTouchID
         lockedAt = now
         touchLog = TouchLog()
+        pacer = AttemptPacer()
+        touchesBeforeFace = 0
         savedPhotos = 0
     }
 
     public mutating func touch(at now: Date) -> Bool {
         touchLog.touch(at: now)
+    }
+
+    public mutating func startFaceAttempt(at now: Date) -> Bool {
+        guard phase != .unlocked, pacer.mayStart(at: now) else { return false }
+        touchesBeforeFace = touchLog.touchesBeforeBurst(at: now)
+        return true
     }
 
     public mutating func photoSaved(takenAt: Date) {
@@ -38,6 +48,8 @@ public struct LockSession: Sendable {
         case (.locked, .unlockRequested) where requireTouchID:
             phase = .verifying
             return .verify
+        case (_, .faceVerified):
+            return unlock("Unlocked with face", touches: touchesBeforeFace)
         case (.verifying, .touchID(.failed)):
             phase = .locked
             return .stillLocked
@@ -51,15 +63,19 @@ public struct LockSession: Sendable {
     }
 
     private mutating func unlock(_ message: String) -> Effect {
-        phase = .unlocked
-        return .unlock(message: message + touchSummary)
+        unlock(message, touches: touchLog.touches)
     }
 
-    private var touchSummary: String {
-        switch touchLog.touches {
+    private mutating func unlock(_ message: String, touches: Int) -> Effect {
+        phase = .unlocked
+        return .unlock(message: message + Self.touchSummary(touches))
+    }
+
+    private static func touchSummary(_ touches: Int) -> String {
+        switch touches {
         case 0: ""
         case 1: ", touched once while locked"
-        default: ", touched \(touchLog.touches)× while locked"
+        default: ", touched \(touches)× while locked"
         }
     }
 }
