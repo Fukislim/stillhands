@@ -1,4 +1,4 @@
-.PHONY: help check build test app run icon docs signing clean
+.PHONY: help check build test app run model icon docs signing clean
 .DEFAULT_GOAL := help
 
 ifeq ($(shell xcode-select -p),/Library/Developer/CommandLineTools)
@@ -12,6 +12,7 @@ help:
 		'make test      unit tests' \
 		'make app       build dist/Stillhands.app (universal) and its zip' \
 		'make run       build the app and open it' \
+		'make model     build dist/FaceModel.mlpackage.zip, the face unlock model (needs uv)' \
 		'make docs      re-render the screenshots in docs/images' \
 		'make icon      re-draw the app icon, logo and README banners' \
 		'make signing   once per machine: local signing certificate' \
@@ -32,6 +33,9 @@ app:
 
 run: app
 	open dist/Stillhands.app
+
+model:
+	scripts/convert-face-model.py
 
 icon:
 	scripts/make-icon.sh
