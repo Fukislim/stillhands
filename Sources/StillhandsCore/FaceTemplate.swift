@@ -2,7 +2,7 @@ import Foundation
 
 public struct FaceTemplate: Codable, Equatable, Sendable {
     public static let currentModelID = "sface-2021dec"
-    public static let threshold: Float = 0.5
+    public static let threshold: Float = 0.42
 
     public let modelID: String
     public let embeddings: [[Float]]
