@@ -15,13 +15,18 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
 ## Open
 
 1. **Create the model release.** Ask the owner first. Upload exactly `dist/FaceModel.mlpackage.zip` from this worktree: 17,857,579 bytes, SHA-256 `b824c7be66464cceb9ec8d2799682d15de39da40723c8080820170fd98df350a`, the value of `FaceModelStore.sha256`. `make clean` deletes it, and `make model` may produce a zip with another hash; then the constant must change too. The command is in the README under Releasing.
-2. **Gate B, blinks: failed on 2026-12-28.** At 30 fps, slow and very fast sets counted, but most quick blinks in between were missed or merged (single "blinks" of 265 to 399 ms against 66 to 166 ms normally). Likely cause: `BlinkDetector` needs openness above 0.75 × baseline to end a blink and below 0.5 × to start one.
-   1. The owner records `.build/release/Stillhands --face-blink-test`, which saves openness per frame to `dist/blinks.csv`.
-   2. Tune `BlinkDetector` on that recording, test-first. Candidate: count a blink per dip and rise instead of against fixed ratios.
-   3. Pass if at least 7 of 8 sets count exactly 3, the still part counts 0, the natural part never has 3 within 2.5 s, and it runs at 15 fps or more. Repeat with and without glasses.
+2. **Gate B, blinks: passes on one recording, live check open.** Measured on 2026-12-28 by replaying the owner's recording (`dist/blinks.csv`, local only, never commit it) through the detector, at 30 fps and at half that rate:
 
-   If it cannot pass, ask the owner. The fallback to offer: face recognition after the shortcut, without blinks.
-3. **Acceptance on this MacBook**, with `dist/Stillhands.app`:
+   | | Before | After |
+   |---|---|---|
+   | Sets of 3 quick blinks that unlock | 5 of 8 | 8 of 8 (set 1 was blinked late, inside the window of set 2) |
+   | Unlocks in 25 s of not blinking and normal use | 0 | 0, for an attempt started at any of 747 frames |
+
+   Eyes reopen to only about 0.65 × baseline between quick blinks, so a blink now ends on a rise of 0.15 × baseline instead of at 0.75 ×. Deliberate sets took at most 0.8 s and the closest three natural blinks 2.2 s, so the window went from 2.5 s to 1.5 s.
+
+   Still open: a live run with `.build/release/Stillhands --face-blink-test`, and a recording with glasses. The settings are tuned on the same recording they are measured on, from one person.
+3. **"What's New" menu item: owner's call.** Recommended over a changelog popup: a one-time item in the menu after an update that opens the changelog in the browser and disappears once clicked. New installs do not see it.
+4. **Acceptance on this MacBook**, with `dist/Stillhands.app`:
    - With the setting never turned on, on a fresh defaults domain: no camera use beyond Photo when touched, no network request.
    - First setup downloads (after item 1), enrolls and verifies. A wrong hash (edit the constant in a debug build) refuses to install. Offline setup shows an error and leaves the setting off.
    - Lock, touch the trackpad, look, blink three times: unlocks within about 4 s, and the banner does not count the owner's touch.
@@ -33,7 +38,7 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
    - The safety timer fires during an attempt: unlocks, camera stops.
    - Photo when touched and a face attempt on the same touch both work.
    - Dim light, glasses on and off: note how often it fails.
-4. **Pull request description:** the Gate A table below, the Gate B results, the decisions and the risks.
+5. **Pull request description:** the Gate A table below, the Gate B results, the decisions and the risks.
 
 ## Gate A, measured on 2026-12-21
 
@@ -52,7 +57,7 @@ LFW, 7,701 images, 3,000 same-person and 3,000 different-person pairs, every det
 ## Decisions
 
 - **Face unlock is an extra path,** independent of Require Touch ID, default off. Without camera, model or template, nothing changes.
-- **A touch starts the check, three quick blinks within 2.5 s confirm it.** The blinks stop a still photo and make sitting in front of the locked Mac unlikely to unlock it.
+- **A touch starts the check, three quick blinks within 1.5 s confirm it.** The blinks stop a still photo and make sitting in front of the locked Mac unlikely to unlock it.
 - **Face and Touch ID run side by side.** Whichever succeeds first unlocks.
 - **The model is downloaded once, on demand,** from release `face-model-1`, checked against a SHA-256 compiled into the app, so the app stays small for everyone else. fp16 only.
 - **The face template is a file,** `face.json`, `0600` in a `0700` folder excluded from backups. Release builds are ad-hoc signed, so a Keychain item would prompt for a password after every update, and nobody can answer a prompt while the keyboard is locked.
@@ -66,7 +71,7 @@ LFW, 7,701 images, 3,000 same-person and 3,000 different-person pairs, every det
 ## Risks
 
 - **Weaker than the shortcut.** A video of the owner blinking unlocks without the shortcut, and bypasses Require Touch ID. The caption and README say so.
-- **Blink detection is unproven** until Gate B passes.
+- **Blink detection is tuned on one person** without glasses, on one camera.
 - **Camera light on a touch,** up to 4 s, at most every 12 s, at most 20 times per lock.
 - **A hosted file to keep alive.** If `face-model-1` is deleted, new setups fail; existing ones keep working.
 - **First outbound connection** in an app with Accessibility access. Network monitors will show it.

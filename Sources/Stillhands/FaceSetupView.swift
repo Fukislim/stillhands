@@ -35,7 +35,7 @@ struct FaceSetupView: View {
             buttons()
         case let .trying(recognized):
             camera
-            Text(recognized ? "Now blink \(FaceAttempt.blinksNeeded) times" : "Hold still…")
+            Text(recognized ? "Now blink \(FaceAttempt.blinksNeeded) times quickly" : "Hold still…")
             buttons()
         case let .failed(message, _):
             Text(message)

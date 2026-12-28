@@ -57,6 +57,7 @@ import Testing
         Case("two blinks are not enough", Script().hold(owner, 0.5).blinks(2).hold(owner, 6), [.recognized, .ended]),
         Case("three blinks spread over 4 s", Script().hold(owner, 0.5).blinks(1).hold(owner, 1.5).blinks(1).hold(owner, 1.5).blinks(1).hold(owner, 1),
              [.recognized, .ended]),
+        Case("three natural blinks within 2.2 s", Script().hold(owner, 0.5).blinks(3, gap: 0.95).hold(owner, 4), [.recognized, .ended]),
         Case("someone else during the challenge", Script().hold(owner, 0.5).hold(stranger, 0.2), [.recognized, .ended]),
         Case("face lost during the challenge", Script().hold(owner, 0.5).hold(.noFace, 1), [.recognized, .ended]),
         Case("a stranger never gets the challenge", Script().hold(stranger, 5), [.ended]),

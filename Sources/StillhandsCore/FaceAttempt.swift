@@ -5,7 +5,7 @@ public struct FaceAttempt: Sendable {
     public static let matchesToRecognize = 3
     public static let challengeTimeout: TimeInterval = 5
     public static let blinksNeeded = 3
-    public static let blinkWindow: TimeInterval = 2.5
+    public static let blinkWindow: TimeInterval = 1.5
     public static let mismatchesToEnd = 3
     public static let faceLostLimit: TimeInterval = 0.7
 
@@ -55,9 +55,7 @@ public struct FaceAttempt: Sendable {
                 if mismatches >= Self.mismatchesToEnd { return end() }
             }
             if let blink, blink.start >= challengeStartedAt { blinks.append(blink) }
-            guard blinks.count >= Self.blinksNeeded,
-                  blinks[blinks.count - 1].end.timeIntervalSince(blinks[blinks.count - Self.blinksNeeded].start) <= Self.blinkWindow
-            else { return nil }
+            guard Self.isGesture(blinks) else { return nil }
             phase = .verified
             return .verified
         case .verified, .ended:
@@ -76,6 +74,11 @@ public struct FaceAttempt: Sendable {
         default:
             return nil
         }
+    }
+
+    public static func isGesture(_ blinks: [BlinkDetector.Blink]) -> Bool {
+        guard let last = blinks.last, let first = blinks.suffix(blinksNeeded).first, blinks.count >= blinksNeeded else { return false }
+        return last.end.timeIntervalSince(first.start) <= blinkWindow
     }
 
     private mutating func end() -> Outcome {

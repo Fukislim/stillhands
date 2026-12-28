@@ -127,7 +127,7 @@ struct SettingsView: View {
     private var faceDetails: some View {
         VStack(alignment: .leading, spacing: 6) {
             if state.cameraAllowed {
-                Text("Touch your Mac, look at the camera and blink \(FaceAttempt.blinksNeeded) times. \(FaceSetup.caveat)")
+                Text("Touch your Mac, look at the camera and blink \(FaceAttempt.blinksNeeded) times quickly. \(FaceSetup.caveat)")
             } else {
                 Text("Camera access is off, so face unlock is paused.")
                 Button("Open System Settings", action: PrivacyPane.camera.open).buttonStyle(.link)

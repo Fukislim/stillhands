@@ -69,7 +69,7 @@ A ✋ appears in your menu bar. It changes while locked (a crossed-out hand, by 
 
 - **Lock:** press your shortcut, or click ✋ (one or two fingers) › **Lock Now**.
 - **Unlock:** press the same shortcut again. With **Require Touch ID** on, a Touch ID prompt follows: touch the sensor to unlock.
-- **Unlock with face** (optional, off by default): touch the locked Mac and look at the camera. When the banner says **Blink 3 times**, blink three times quickly. It works next to the shortcut and Touch ID, never instead of them. It is less secure and less battle-tested than Touch ID; see [Security & privacy](#security--privacy).
+- **Unlock with face** (optional, off by default): touch the locked Mac and look at the camera. When the banner says **Blink 3 times quickly**, do that within 1.5 seconds. It works next to the shortcut and Touch ID, never instead of them. It is less secure and less battle-tested than Touch ID; see [Security & privacy](#security--privacy).
 - **Quick options:** the ✋ menu toggles what gets locked, black-out and the auto-unlock timer with one click.
 - **Menu bar icon:** pick a style right in the ✋ menu, from a basic row (hand, spread hand, padlock, eye) and a funky row (alien, genie lamp, cat, Eye of Horus). Each option previews its unlocked and locked look side by side.
 - **Settings…** (⌘,) opens the full window: record or randomize the shortcut, open at login.
@@ -158,7 +158,7 @@ The app binary (`dist/Stillhands.app/Contents/MacOS/Stillhands`) has three devel
 |---|---|
 | `--install-face-model [url or path]` | Installs the model without the setup sheet. A local zip must match the built-in SHA-256. |
 | `--face-eval <lfw-dir> <pairs.txt>` | Measures recognition on LFW: faces found, then acceptance rates per threshold. |
-| `--face-blink-test [file.csv]` | Turns on the camera for a guided test of about a minute: no blinking, 8 sets of 3 blinks, then normal use. Prints the blinks counted per part and saves the eye openness per frame, no images (default `dist/blinks.csv`). |
+| `--face-blink-test [file.csv]` | Turns on the camera for a guided test of about a minute: no blinking, 8 sets of 3 blinks, then normal use. Prints the blinks counted per part and whether they would unlock, and saves the eye openness per frame, no images (default `dist/blinks.csv`). |
 
 ```
 Sources/StillhandsCore   pure logic: shortcuts, reserved combos, the event policy, face matching and blinks (unit-tested)

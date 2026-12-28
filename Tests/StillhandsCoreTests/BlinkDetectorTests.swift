@@ -46,6 +46,20 @@ import Testing
         #expect(Self.run(blink + blink + blink + [(0.3, 0.3)]).count == 3)
     }
 
+    @Test func separatesQuickBlinksWhenEyesOnlyPartlyReopen() {
+        let quick: [(Float, TimeInterval)] = [(0.15, 0.15), (0.22, 0.07)]
+        #expect(Self.run([(0.35, 0.5)] + quick + quick + quick + [(0.35, 0.3)]).count == 3)
+    }
+
+    @Test func jitterWhileClosedIsOneBlink() {
+        #expect(Self.run([(0.35, 0.5), (0.13, 0.1), (0.16, 0.1), (0.13, 0.1), (0.35, 0.3)]).count == 1)
+    }
+
+    @Test func remembersOpenEyesThroughASlowSeries() {
+        let slow: [(Float, TimeInterval)] = [(0.16, 0.2), (0.28, 0.35)]
+        #expect(Self.run([(0.35, 0.5)] + slow + slow + slow + [(0.35, 0.3)]).count == 3)
+    }
+
     @Test(arguments: [
         (0.3, BlinkDetector.Eyes.open),
         (0.2, .partly),
@@ -60,6 +74,6 @@ import Testing
     @Test func baselineForgetsOldFrames() {
         var detector = BlinkDetector()
         _ = detector.add(0.6, at: Self.start)
-        #expect(detector.add(0.3, at: Self.start.addingTimeInterval(1.5)).eyes == .open)
+        #expect(detector.add(0.3, at: Self.start.addingTimeInterval(2.5)).eyes == .open)
     }
 }

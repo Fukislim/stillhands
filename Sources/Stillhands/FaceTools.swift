@@ -86,12 +86,13 @@ enum FaceTools {
             var phase = -1
             var phaseStart = Date.distantPast
             var detector = BlinkDetector()
-            var blinks = 0
+            var blinks: [BlinkDetector.Blink] = []
+            var unlocks = false
             var frames = 0
             _ = feed.subscribe { frame, time in
                 if phase < 0 || time.timeIntervalSince(phaseStart) >= blinkPhases[phase].seconds {
                     if phase >= 0 {
-                        print(String(format: "   counted %d blinks, %.0f fps", blinks, Double(frames) / blinkPhases[phase].seconds))
+                        print(String(format: "   counted %d blinks, %@, %.0f fps", blinks.count, unlocks ? "would unlock" : "stays locked", Double(frames) / blinkPhases[phase].seconds))
                     }
                     phase += 1
                     guard phase < blinkPhases.count else {
@@ -99,12 +100,15 @@ enum FaceTools {
                         print("Saved \(rows.count - 1) frames to \(recording) (eye openness only, no images).")
                         exit(0)
                     }
-                    (phaseStart, blinks, frames) = (time, 0, 0)
+                    (phaseStart, blinks, unlocks, frames) = (time, [], false, 0)
                     print("\u{07}\(blinkPhases[phase].prompt) (\(Int(blinkPhases[phase].seconds)) s)")
                 }
                 frames += 1
                 let openness = engine.read(frame)?.openness
-                if let openness, detector.add(openness, at: time).blink != nil { blinks += 1 }
+                if let openness, let blink = detector.add(openness, at: time).blink {
+                    blinks.append(blink)
+                    unlocks = unlocks || FaceAttempt.isGesture(blinks)
+                }
                 rows.append("\(blinkPhases[phase].name),\(String(format: "%.3f", time.timeIntervalSince(phaseStart))),\(openness.map { String(format: "%.4f", $0) } ?? "")")
             }
         }
