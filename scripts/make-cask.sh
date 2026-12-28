@@ -26,7 +26,10 @@ cask "stillhands" do
 
   uninstall quit: "io.github.fukislim.stillhands"
 
-  zap trash: "~/Library/Preferences/io.github.fukislim.stillhands.plist"
+  zap trash: [
+    "~/Library/Application Support/Stillhands",
+    "~/Library/Preferences/io.github.fukislim.stillhands.plist",
+  ]
 
   caveats <<~EOS
     Stillhands needs Accessibility access to block input:

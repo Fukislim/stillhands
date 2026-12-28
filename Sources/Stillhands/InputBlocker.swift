@@ -9,7 +9,10 @@ final class InputBlocker {
     private let hud: HUD
     private let cover: ScreenCover
     private let camera: TouchCamera
+    private let faceCheck: FaceCheck
     private let touchID = TouchID()
+    private var face: OwnerFace?
+    private var showsBlinkPrompt = false
     private var session = LockSession()
     private var policy: EventPolicy
     private var tap: CFMachPort?
@@ -18,13 +21,14 @@ final class InputBlocker {
     private var autoUnlockTimer: Timer?
     private var bag: Set<AnyCancellable> = []
 
-    init(state: AppState, hud: HUD, cover: ScreenCover, camera: TouchCamera) {
+    init(state: AppState, hud: HUD, cover: ScreenCover, camera: TouchCamera, faceCheck: FaceCheck) {
         self.state = state
         self.hud = hud
         self.cover = cover
         self.camera = camera
+        self.faceCheck = faceCheck
         policy = EventPolicy(shortcut: state.shortcut)
-        camera.onSaved = { [weak self] in self?.photoSaved(takenAt: $0) }
+        camera.onSaved = { [weak self] in self?.photoSaved($0) }
         state.$shortcut.sink { [weak self] in self?.policy.shortcut = $0 }.store(in: &bag)
         state.$isRecording.sink { [weak self] in self?.policy.isRecording = $0 }.store(in: &bag)
     }
@@ -103,12 +107,38 @@ final class InputBlocker {
     }
 
     private func noteTouch() {
-        if session.touch(at: Date()) && state.photoOnTouch { camera.snap() }
+        let now = Date()
+        if session.touch(at: now) && state.photoOnTouch { camera.snap(at: now, owner: face) }
+        startFaceCheck(at: now)
     }
 
-    private func photoSaved(takenAt: Date) {
-        session.photoSaved(takenAt: takenAt)
-        state.photosWhileLocked = session.savedPhotos
+    private func startFaceCheck(at now: Date) {
+        guard let face, !faceCheck.isRunning, session.startFaceAttempt(at: now) else { return }
+        faceCheck.start(engine: face.engine, template: face.template) { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .recognized:
+                showsBlinkPrompt = true
+                hud.show("Blink \(FaceAttempt.blinksNeeded) times quickly", symbol: "eye", duration: nil)
+            case .blinked:
+                break
+            case .verified:
+                perform(session.handle(.faceVerified))
+            case .ended:
+                if showsBlinkPrompt { hud.hide() }
+                showsBlinkPrompt = false
+            }
+        }
+    }
+
+    private func photoSaved(_ photo: TouchPhoto) {
+        session.photoSaved(photo)
+        dropOwnPhotos()
+    }
+
+    private func dropOwnPhotos() {
+        camera.delete(session.takeOwnPhotos())
+        state.photosWhileLocked = session.photos.count
     }
 
     func requestUnlock() {
@@ -125,8 +155,10 @@ final class InputBlocker {
                 guard let self else { return }
                 perform(session.handle(.touchID(result)))
             }
+            if session.phase != .unlocked { startFaceCheck(at: Date()) }
         case .stillLocked:
             if state.blackOut { cover.show() }
+            showsBlinkPrompt = false
             hud.show("Still locked", symbol: "lock.fill")
         case let .unlock(message):
             unlock(message: message)
@@ -148,6 +180,7 @@ final class InputBlocker {
         policy.active = categories
         policy.isLocked = true
         session.lock(at: Date(), requireTouchID: state.unlockWithTouchID)
+        face = state.unlockWithFace ? OwnerFace.load() : nil
         state.photosWhileLocked = 0
         camera.prune()
 
@@ -179,6 +212,9 @@ final class InputBlocker {
 
     private func unlock(message: String) {
         touchID.cancel()
+        faceCheck.cancel()
+        face = nil
+        showsBlinkPrompt = false
         policy.isLocked = false
         policy.active = []
 
@@ -193,6 +229,8 @@ final class InputBlocker {
         cover.hide()
 
         state.isLocked = false
-        hud.show(message, symbol: "lock.open.fill")
+        dropOwnPhotos()
+        let needsReading = session.photos.contains { $0.subject != nil }
+        hud.show(message, symbol: "lock.open.fill", duration: needsReading ? 4 : 1.2)
     }
 }

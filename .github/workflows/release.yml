@@ -11,7 +11,7 @@ concurrency: release
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       GH_TOKEN: ${{ github.token }}
       HAS_TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY != '' }}

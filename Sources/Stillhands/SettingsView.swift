@@ -5,9 +5,9 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @ObservedObject var recorder: ShortcutRecorder
+    @ObservedObject var faceSetup: FaceSetup
     var openAccessibility: () -> Void = {}
 
-    private static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
     private static let repo = URL(string: "https://github.com/fukislim/stillhands")!
 
     var body: some View {
@@ -23,6 +23,9 @@ struct SettingsView: View {
         .padding(16)
         .frame(width: 320)
         .onDisappear(perform: recorder.stop)
+        .sheet(isPresented: Binding(get: { faceSetup.stage != nil }, set: { if !$0 { faceSetup.cancel() } })) {
+            FaceSetupView(setup: faceSetup)
+        }
     }
 
     private var header: some View {
@@ -111,7 +114,33 @@ struct SettingsView: View {
 
             SwitchRow("Require Touch ID", symbol: "touchid", isOn: $state.unlockWithTouchID)
                 .disabled(state.isLocked)
+            SwitchRow("Unlock with face", symbol: "face.smiling", isOn: Binding(
+                get: { state.unlockWithFace },
+                set: { $0 ? faceSetup.turnOn() : (state.unlockWithFace = false) }
+            ))
+            .disabled(state.isLocked)
+            if state.unlockWithFace { faceDetails }
         }
+    }
+
+    private var faceDetails: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if state.cameraAllowed {
+                Text("\(FaceSetup.gesture) \(FaceSetup.caveat)")
+            } else {
+                Text("Camera access is off, so face unlock is paused.")
+                Button("Open System Settings", action: PrivacyPane.camera.open).buttonStyle(.link)
+            }
+            HStack {
+                Button("Set Up Again", action: faceSetup.begin)
+                Button("Remove Face Data", action: faceSetup.removeData)
+            }
+            .controlSize(.small)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .disabled(state.isLocked)
     }
 
     private var safetySection: some View {
@@ -145,7 +174,7 @@ struct SettingsView: View {
 
     private var footer: some View {
         HStack {
-            Text("v\(Self.version)")
+            Text("v\(AppState.version)")
             Link("GitHub", destination: Self.repo)
             Spacer()
         }

@@ -2,6 +2,8 @@ import Foundation
 import StillhandsCore
 
 final class AppState: ObservableObject {
+    static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+
     private let store: UserDefaults?
 
     @Published var shortcut: Shortcut { didSet { save(try? JSONEncoder().encode(shortcut), "shortcut") } }
@@ -10,15 +12,18 @@ final class AppState: ObservableObject {
     @Published var lockPointer: Bool { didSet { save(lockPointer, "lockPointer") } }
     @Published var blackOut: Bool { didSet { save(blackOut, "blackOut") } }
     @Published var unlockWithTouchID: Bool { didSet { save(unlockWithTouchID, "unlockWithTouchID") } }
+    @Published var unlockWithFace: Bool { didSet { save(unlockWithFace, "unlockWithFace") } }
     @Published var photoOnTouch: Bool { didSet { save(photoOnTouch, "photoOnTouch") } }
     @Published var autoUnlockMinutes: Int { didSet { save(autoUnlockMinutes, "autoUnlockMinutes") } }
     @Published var iconStyle: IconStyle { didSet { save(iconStyle.rawValue, "iconStyle") } }
     @Published var didOnboard: Bool { didSet { save(didOnboard, "didOnboard") } }
+    @Published var seenVersion: String? { didSet { save(seenVersion, "seenVersion") } }
 
     @Published var isLocked = false
     var photosWhileLocked = 0
     @Published var autoUnlockAt: Date?
     @Published var axTrusted = false
+    @Published var cameraAllowed = false
     @Published var tapError: String?
     @Published var isRecording = false
     @Published var launchAtLogin = false
@@ -35,10 +40,12 @@ final class AppState: ObservableObject {
         lockPointer = store?.object(forKey: "lockPointer") as? Bool ?? true
         blackOut = store?.object(forKey: "blackOut") as? Bool ?? false
         unlockWithTouchID = store?.object(forKey: "unlockWithTouchID") as? Bool ?? false
+        unlockWithFace = store?.object(forKey: "unlockWithFace") as? Bool ?? false
         photoOnTouch = store?.object(forKey: "photoOnTouch") as? Bool ?? false
         autoUnlockMinutes = store?.object(forKey: "autoUnlockMinutes") as? Int ?? 30
         iconStyle = store?.string(forKey: "iconStyle").flatMap(IconStyle.init(rawValue:)) ?? .hand
         didOnboard = store?.bool(forKey: "didOnboard") ?? false
+        seenVersion = store?.string(forKey: "seenVersion")
         if saved == nil { save(try? JSONEncoder().encode(shortcut), "shortcut") }
     }
 
@@ -49,6 +56,8 @@ final class AppState: ObservableObject {
         if lockPointer { c.insert(.pointer) }
         return c
     }
+
+    var hasNews: Bool { didOnboard && seenVersion != Self.version }
 
     var canLock: Bool { axTrusted && tapError == nil && !activeCategories.isEmpty }
 

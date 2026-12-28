@@ -16,7 +16,7 @@ final class HUD {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     }
 
-    func show(_ text: String, symbol: String) {
+    func show(_ text: String, symbol: String, duration: TimeInterval? = 1.2) {
         hideWork?.cancel()
 
         let host = NSHostingView(rootView: HUDView(text: text, symbol: symbol))
@@ -33,16 +33,21 @@ final class HUD {
         panel.alphaValue = 1
         panel.orderFrontRegardless()
 
-        let work = DispatchWorkItem { [panel] in
-            NSAnimationContext.runAnimationGroup({ ctx in
-                ctx.duration = 0.3
-                panel.animator().alphaValue = 0
-            }, completionHandler: {
-                if panel.alphaValue == 0 { panel.orderOut(nil) }
-            })
-        }
+        guard let duration else { return }
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+    }
+
+    func hide() {
+        hideWork?.cancel()
+        hideWork = nil
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.3
+            panel.animator().alphaValue = 0
+        }, completionHandler: { [panel] in
+            if panel.alphaValue == 0 { panel.orderOut(nil) }
+        })
     }
 }
 

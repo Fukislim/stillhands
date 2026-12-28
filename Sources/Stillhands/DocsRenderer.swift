@@ -12,8 +12,10 @@ enum DocsRenderer {
 
         render(MenuReplica(items: items, appearance: .aqua), .aqua, outputDir, "menu-light.png")
         render(MenuReplica(items: items, appearance: .darkAqua), .darkAqua, outputDir, "menu-dark.png")
-        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state)) }, .aqua, outputDir, "settings-light.png")
-        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state)) }, .darkAqua, outputDir, "settings-dark.png")
+        let faceSetup = FaceSetup(state: state, feed: CameraFeed())
+        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state), faceSetup: faceSetup) }, .aqua, outputDir, "settings-light.png")
+        render(DocsFrame { SettingsView(state: state, recorder: ShortcutRecorder(state: state), faceSetup: faceSetup) }, .darkAqua, outputDir, "settings-dark.png")
+        render(FaceSetupReplica(), .aqua, outputDir, "face-setup.png")
         render(HUDBackdrop(), .darkAqua, outputDir, "hud.png")
     }
 
@@ -164,6 +166,18 @@ private struct MenuReplica: View {
         if m.contains(.shift) { s += "⇧" }
         if m.contains(.command) { s += "⌘" }
         return s + (item.keyEquivalent == " " ? "Space" : item.keyEquivalent.uppercased())
+    }
+}
+
+private struct FaceSetupReplica: View {
+    private let stages: [FaceSetup.Stage] = [.enrolling(0.6), .blinking(2), .done]
+
+    var body: some View {
+        HStack(spacing: -24) {
+            ForEach(Array(stages.enumerated()), id: \.offset) { _, stage in
+                DocsFrame { FaceSetupPage(stage: stage) }
+            }
+        }
     }
 }
 

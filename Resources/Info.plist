@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2.0</string>
+	<string>0.3.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
@@ -25,7 +25,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>NSCameraUsageDescription</key>
-	<string>With "Photo when touched" on, Stillhands takes a webcam photo when someone touches your Mac while it's locked. Photos stay on your Mac.</string>
+	<string>Stillhands uses the camera for two optional features: a photo when someone touches your locked Mac, and recognising your face to unlock. Images stay on your Mac.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Fukislim. MIT License.</string>
 </dict>
