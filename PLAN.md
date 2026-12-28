@@ -15,12 +15,12 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
 ## Open
 
 1. **Create the model release.** Ask the owner first. Upload exactly `dist/FaceModel.mlpackage.zip` from this worktree: 17,857,579 bytes, SHA-256 `b824c7be66464cceb9ec8d2799682d15de39da40723c8080820170fd98df350a`, the value of `FaceModelStore.sha256`. `make clean` deletes it, and `make model` may produce a zip with another hash; then the constant must change too. The command is in the README under Releasing.
-2. **Gate B, blinks.** Quit any other running Stillhands, then run `dist/Stillhands.app/Contents/MacOS/Stillhands --face-blink-test 60`. The model is already installed in `~/Library/Application Support/Stillhands`. Pass if:
-   1. ten tries of three deliberate quick blinks, with glasses and without: at least nine print "✓ 3 blinks";
-   2. ten seconds of deliberately not blinking: no blink printed;
-   3. at least 15 fps.
+2. **Gate B, blinks: failed on 2026-12-28.** At 30 fps, slow and very fast sets counted, but most quick blinks in between were missed or merged (single "blinks" of 265 to 399 ms against 66 to 166 ms normally). Likely cause: `BlinkDetector` needs openness above 0.75 × baseline to end a blink and below 0.5 × to start one.
+   1. The owner records `.build/release/Stillhands --face-blink-test`, which saves openness per frame to `dist/blinks.csv`.
+   2. Tune `BlinkDetector` on that recording, test-first. Candidate: count a blink per dip and rise instead of against fixed ratios.
+   3. Pass if at least 7 of 8 sets count exactly 3, the still part counts 0, the natural part never has 3 within 2.5 s, and it runs at 15 fps or more. Repeat with and without glasses.
 
-   If it fails, tune the closed and open ratios and the blink duration in `BlinkDetector`, then the 2.5 s window in `FaceAttempt`. If it cannot pass, ask the owner. The fallback to offer: face recognition after the shortcut, without blinks.
+   If it cannot pass, ask the owner. The fallback to offer: face recognition after the shortcut, without blinks.
 3. **Acceptance on this MacBook**, with `dist/Stillhands.app`:
    - With the setting never turned on, on a fresh defaults domain: no camera use beyond Photo when touched, no network request.
    - First setup downloads (after item 1), enrolls and verifies. A wrong hash (edit the constant in a debug build) refuses to install. Offline setup shows an error and leaves the setting off.

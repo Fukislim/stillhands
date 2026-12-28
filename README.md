@@ -158,7 +158,7 @@ The app binary (`dist/Stillhands.app/Contents/MacOS/Stillhands`) has three devel
 |---|---|
 | `--install-face-model [url or path]` | Installs the model without the setup sheet. A local zip must match the built-in SHA-256. |
 | `--face-eval <lfw-dir> <pairs.txt>` | Measures recognition on LFW: faces found, then acceptance rates per threshold. |
-| `--face-blink-test [seconds]` | Turns on the camera and prints frames per second, eye openness, similarity to your face and each blink. |
+| `--face-blink-test [file.csv]` | Turns on the camera for a guided test of about a minute: no blinking, 8 sets of 3 blinks, then normal use. Prints the blinks counted per part and saves the eye openness per frame, no images (default `dist/blinks.csv`). |
 
 ```
 Sources/StillhandsCore   pure logic: shortcuts, reserved combos, the event policy, face matching and blinks (unit-tested)

@@ -66,53 +66,46 @@ enum FaceTools {
         exit(0)
     }
 
-    static func blinkTest(seconds: TimeInterval) -> Never {
+    private struct BlinkPhase {
+        let name: String
+        let prompt: String
+        let seconds: TimeInterval
+    }
+
+    private static let blinkPhases =
+        [BlinkPhase(name: "still", prompt: "Look at the camera and do NOT blink", seconds: 10)]
+        + (1...8).map { BlinkPhase(name: "set\($0)", prompt: "Set \($0) of 8: blink \(FaceAttempt.blinksNeeded) times quickly NOW", seconds: 4) }
+        + [BlinkPhase(name: "natural", prompt: "Read something on screen, glance at the keyboard, blink normally", seconds: 15)]
+
+    static func blinkTest(recording: String) -> Never {
         guard let engine = FaceEngine() else { fail("no face model installed, run --install-face-model first") }
-        let template = FaceStore.load()
-        print("Blink test for \(Int(seconds)) s. Template: \(template == nil ? "none, similarity not shown" : "found").")
-        print("Try sets of 3 quick blinks with pauses in between, then a stretch without blinking.")
-
         let feed = CameraFeed()
-        var detector = BlinkDetector()
-        var blinks: [BlinkDetector.Blink] = []
-        var frames = 0
-        var faces = 0
-        var triples = 0
-        var total = 0
-        var second = (start: Date(), frames: 0)
-        var last: FaceReading?
-
         CameraFeed.requestAccess { granted in
             guard granted else { fail("camera access denied") }
+            var rows = ["phase,seconds,openness"]
+            var phase = -1
+            var phaseStart = Date.distantPast
+            var detector = BlinkDetector()
+            var blinks = 0
+            var frames = 0
             _ = feed.subscribe { frame, time in
-                frames += 1
-                second.frames += 1
-                if let reading = engine.read(frame) {
-                    faces += 1
-                    last = reading
-                    if let blink = detector.add(reading.openness, at: time).blink {
-                        total += 1
-                        blinks.append(blink)
-                        print(String(format: "  blink %d ms", Int(blink.end.timeIntervalSince(blink.start) * 1000)))
-                        if blinks.count >= FaceAttempt.blinksNeeded,
-                           blink.end.timeIntervalSince(blinks[blinks.count - FaceAttempt.blinksNeeded].start) <= FaceAttempt.blinkWindow {
-                            triples += 1
-                            blinks = []
-                            print("  ✓ \(FaceAttempt.blinksNeeded) blinks, would unlock")
-                        }
+                if phase < 0 || time.timeIntervalSince(phaseStart) >= blinkPhases[phase].seconds {
+                    if phase >= 0 {
+                        print(String(format: "   counted %d blinks, %.0f fps", blinks, Double(frames) / blinkPhases[phase].seconds))
                     }
+                    phase += 1
+                    guard phase < blinkPhases.count else {
+                        do { try rows.joined(separator: "\n").write(toFile: recording, atomically: true, encoding: .utf8) } catch { fail("can't write \(recording)") }
+                        print("Saved \(rows.count - 1) frames to \(recording) (eye openness only, no images).")
+                        exit(0)
+                    }
+                    (phaseStart, blinks, frames) = (time, 0, 0)
+                    print("\u{07}\(blinkPhases[phase].prompt) (\(Int(blinkPhases[phase].seconds)) s)")
                 }
-                guard time.timeIntervalSince(second.start) >= 1 else { return }
-                let similarity = template.flatMap { t in last.map { t.similarity(to: $0.embedding) } }
-                print(String(format: "%3d fps  openness %.3f  similarity %@", second.frames, last?.openness ?? 0, similarity.map { String(format: "%.2f", $0) } ?? "-"))
-                second = (time, 0)
-                last = nil
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-                feed.queue.sync {
-                    print("frames \(frames), with a usable face \(percent(faces, frames)), blinks \(total), sets of \(FaceAttempt.blinksNeeded) \(triples)")
-                }
-                exit(0)
+                frames += 1
+                let openness = engine.read(frame)?.openness
+                if let openness, detector.add(openness, at: time).blink != nil { blinks += 1 }
+                rows.append("\(blinkPhases[phase].name),\(String(format: "%.3f", time.timeIntervalSince(phaseStart))),\(openness.map { String(format: "%.4f", $0) } ?? "")")
             }
         }
         dispatchMain()

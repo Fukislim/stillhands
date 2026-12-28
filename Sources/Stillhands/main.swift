@@ -13,7 +13,7 @@ if let i = args.firstIndex(of: "--face-eval"), args.indices.contains(i + 2) {
     FaceTools.evaluate(lfw: args[i + 1], pairsFile: args[i + 2])
 }
 if let i = args.firstIndex(of: "--face-blink-test") {
-    FaceTools.blinkTest(seconds: args.indices.contains(i + 1) ? TimeInterval(args[i + 1]) ?? 30 : 30)
+    FaceTools.blinkTest(recording: args.indices.contains(i + 1) ? args[i + 1] : "dist/blinks.csv")
 }
 
 let app = NSApplication.shared
