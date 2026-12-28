@@ -2,7 +2,7 @@ import CoreImage
 import Foundation
 import StillhandsCore
 
-final class FaceSetup: ObservableObject {
+final class FaceSetup: ObservableObject, @unchecked Sendable {
     static let caveat = "Less secure and less battle-tested than Touch ID: a video of you can fool it."
 
     enum Retry: Equatable { case download, enroll }
