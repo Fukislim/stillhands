@@ -15,7 +15,11 @@ public struct FaceAttempt: Sendable {
     }
 
     public enum Phase: Equatable, Sendable { case looking, challenge, verified, ended }
-    public enum Outcome: Equatable, Sendable { case recognized, verified, ended }
+    public enum Outcome: Equatable, Sendable {
+        case recognized, blinked(Int), verified, ended
+
+        public var isFinal: Bool { self == .verified || self == .ended }
+    }
 
     public private(set) var phase = Phase.looking
     private let startedAt: Date
@@ -54,8 +58,9 @@ public struct FaceAttempt: Sendable {
                 mismatches = matched ? 0 : mismatches + 1
                 if mismatches >= Self.mismatchesToEnd { return end() }
             }
-            if let blink, blink.start >= challengeStartedAt { blinks.append(blink) }
-            guard Self.isGesture(blinks) else { return nil }
+            guard let blink, blink.start >= challengeStartedAt else { return nil }
+            blinks.append(blink)
+            guard Self.isGesture(blinks) else { return .blinked(Self.quickBlinks(blinks)) }
             phase = .verified
             return .verified
         case .verified, .ended:
@@ -77,8 +82,11 @@ public struct FaceAttempt: Sendable {
     }
 
     public static func isGesture(_ blinks: [BlinkDetector.Blink]) -> Bool {
-        guard let last = blinks.last, let first = blinks.suffix(blinksNeeded).first, blinks.count >= blinksNeeded else { return false }
-        return last.end.timeIntervalSince(first.start) <= blinkWindow
+        quickBlinks(blinks) >= blinksNeeded
+    }
+
+    private static func quickBlinks(_ blinks: [BlinkDetector.Blink]) -> Int {
+        blinks.count { blinks[blinks.count - 1].end.timeIntervalSince($0.start) <= blinkWindow }
     }
 
     private mutating func end() -> Outcome {

@@ -120,6 +120,8 @@ final class InputBlocker {
             case .recognized:
                 showsBlinkPrompt = true
                 hud.show("Blink \(FaceAttempt.blinksNeeded) times quickly", symbol: "eye", duration: nil)
+            case .blinked:
+                break
             case .verified:
                 perform(session.handle(.faceVerified))
             case .ended:

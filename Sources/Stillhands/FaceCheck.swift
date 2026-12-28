@@ -28,7 +28,7 @@ final class FaceCheck {
 
         let deliver: (Outcome?) -> Void = { [weak self] outcome in
             guard let outcome else { return }
-            if outcome != .recognized { Self.stop(run, feed) }
+            if outcome.isFinal { Self.stop(run, feed) }
             DispatchQueue.main.async { self?.report(outcome, of: run, to: handler) }
         }
 
@@ -54,7 +54,7 @@ final class FaceCheck {
 
     private func report(_ outcome: Outcome, of run: Run, to handler: (Outcome) -> Void) {
         guard current === run else { return }
-        if outcome != .recognized { current = nil }
+        if outcome.isFinal { current = nil }
         handler(outcome)
     }
 

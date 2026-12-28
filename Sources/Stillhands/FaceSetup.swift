@@ -3,16 +3,19 @@ import Foundation
 import StillhandsCore
 
 final class FaceSetup: ObservableObject, @unchecked Sendable {
+    static let gesture = "Touch your locked Mac, look at the camera and blink \(FaceAttempt.blinksNeeded) times quickly."
     static let caveat = "Less secure and less battle-tested than Touch ID: a video of you can fool it."
 
-    enum Retry: Equatable { case download, enroll }
+    enum Retry: Equatable { case download, enroll, blink(FaceTemplate) }
 
     enum Stage: Equatable {
         case consent
         case downloading(Double)
         case cameraDenied
         case enrolling(Double)
-        case trying(recognized: Bool)
+        case recognizing
+        case blinking(Int)
+        case done
         case failed(String, retry: Retry)
     }
 
@@ -61,7 +64,11 @@ final class FaceSetup: ObservableObject, @unchecked Sendable {
     }
 
     func retry() {
-        if case .failed(_, .download) = stage { startDownload() } else { askForCamera() }
+        switch stage {
+        case .failed(_, .download): startDownload()
+        case let .failed(_, .blink(template)): tryOut(template)
+        default: askForCamera()
+        }
     }
 
     func cancel() {
@@ -111,8 +118,8 @@ final class FaceSetup: ObservableObject, @unchecked Sendable {
         let template = current.progress.add(embedding, at: time)
         enrollment = current
         if let template {
-            stopEnrollment()
             tryOut(template)
+            stopEnrollment()
         } else {
             stage = .enrolling(current.progress.progress)
         }
@@ -121,15 +128,19 @@ final class FaceSetup: ObservableObject, @unchecked Sendable {
     private func tryOut(_ template: FaceTemplate) {
         guard let engine else { return }
         let run = nextRun()
-        stage = .trying(recognized: false)
+        stage = .recognizing
         check.start(engine: engine, template: template, onFrame: { [weak self, previewer] frame in
             self?.show(previewer.image(from: frame, at: Date()), run)
         }) { [weak self] outcome in
             self?.update(run) { setup in
                 switch outcome {
-                case .recognized: setup.stage = .trying(recognized: true)
+                case .recognized: setup.stage = .blinking(0)
+                case let .blinked(count): setup.stage = .blinking(count)
                 case .verified: setup.save(template)
-                case .ended: setup.fail("That didn't work. More light helps, and blink quickly.", retry: .enroll)
+                case .ended where setup.stage == .recognizing:
+                    setup.fail("Couldn't recognise you. More light helps.", retry: .enroll)
+                case .ended:
+                    setup.fail("Those blinks weren't quick enough. Blink \(FaceAttempt.blinksNeeded) times in a row, without a pause.", retry: .blink(template))
                 }
             }
         }
@@ -139,7 +150,7 @@ final class FaceSetup: ObservableObject, @unchecked Sendable {
         do {
             try FaceStore.save(template)
             state.unlockWithFace = true
-            cancel()
+            stage = .done
         } catch {
             fail("Couldn't save your face: \(error.localizedDescription)", retry: .enroll)
         }
@@ -154,7 +165,8 @@ final class FaceSetup: ObservableObject, @unchecked Sendable {
     }
 
     private func stopEnrollment() {
-        if let enrollment { feed.unsubscribe(enrollment.subscription) }
+        guard let subscription = enrollment?.subscription else { return }
+        feed.queue.async { [feed] in feed.unsubscribe(subscription) }
         enrollment = nil
     }
 

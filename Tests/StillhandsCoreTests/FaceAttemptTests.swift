@@ -53,18 +53,18 @@ import Testing
     }
 
     static let cases: [Case] = [
-        Case("recognised, then three blinks", Script().hold(owner, 0.5).blinks(3).hold(owner, 0.3), [.recognized, .verified]),
-        Case("two blinks are not enough", Script().hold(owner, 0.5).blinks(2).hold(owner, 6), [.recognized, .ended]),
+        Case("recognised, then three blinks", Script().hold(owner, 0.5).blinks(3).hold(owner, 0.3), [.recognized, .blinked(1), .blinked(2), .verified]),
+        Case("two blinks are not enough", Script().hold(owner, 0.5).blinks(2).hold(owner, 6), [.recognized, .blinked(1), .blinked(2), .ended]),
         Case("three blinks spread over 4 s", Script().hold(owner, 0.5).blinks(1).hold(owner, 1.5).blinks(1).hold(owner, 1.5).blinks(1).hold(owner, 1),
-             [.recognized, .ended]),
-        Case("three natural blinks within 2.2 s", Script().hold(owner, 0.5).blinks(3, gap: 0.95).hold(owner, 4), [.recognized, .ended]),
+             [.recognized, .blinked(1), .blinked(1), .blinked(1), .ended]),
+        Case("three natural blinks within 2.2 s", Script().hold(owner, 0.5).blinks(3, gap: 0.95).hold(owner, 4), [.recognized, .blinked(1), .blinked(2), .blinked(2), .ended]),
         Case("someone else during the challenge", Script().hold(owner, 0.5).hold(stranger, 0.2), [.recognized, .ended]),
         Case("face lost during the challenge", Script().hold(owner, 0.5).hold(.noFace, 1), [.recognized, .ended]),
         Case("a stranger never gets the challenge", Script().hold(stranger, 5), [.ended]),
         Case("no face at all", Script().hold(.noFace, 5), [.ended]),
         Case("a missing face breaks the streak", (0..<60).reduce(Script()) { s, _ in s.hold(owner, 0.06).hold(.noFace, 0.03) }, [.ended]),
         Case("nothing after the end", Script().hold(stranger, 5).hold(owner, 0.5).blinks(3), [.ended]),
-        Case("nothing after verifying", Script().hold(owner, 0.5).blinks(3).hold(stranger, 1), [.recognized, .verified]),
+        Case("nothing after verifying", Script().hold(owner, 0.5).blinks(3).hold(stranger, 1), [.recognized, .blinked(1), .blinked(2), .verified]),
     ]
 
     @Test(arguments: cases) func outcomes(_ c: Case) {
