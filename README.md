@@ -74,7 +74,8 @@ A ✋ appears in your menu bar. It changes while locked (a crossed-out hand, by 
 - **Menu bar icon:** pick a style right in the ✋ menu, from a basic row (hand, spread hand, padlock, eye) and a funky row (alien, genie lamp, cat, Eye of Horus). Each option previews its unlocked and locked look side by side.
 - **Settings…** (⌘,) opens the full window: record or randomize the shortcut, open at login.
 - **Forgot it?** The safety timer unlocks on its own (30 minutes by default).
-- **Who touched it?** With **Photo when touched** on, the webcam takes a photo when someone types, clicks or moves the pointer while locked. When you unlock, the banner says how often it was touched, and the ✋ menu offers **Show Photos of Last Lock…**.
+- **Who touched it?** With **Photo when touched** on, the webcam takes a photo when someone types, clicks or moves the pointer while locked. When you unlock, the banner says how often it was touched, and the ✋ menu offers **Show Photos of Last Lock…**. With **Unlock with face** on as well, photos that show only you are deleted when you unlock, and the banner tells you about the rest: "Someone else in 1 photo".
+- **What's new?** After an update the ✋ menu shows **What's New** until you open it. It opens the changelog in your browser.
 
 On first launch Stillhands picks a **random shortcut** such as ⌃⌥⇧J. It's shown next to **Lock Now** in the menu. Remember it: it is never shown on screen while locked, and the menu hides it while locked too.
 
@@ -87,6 +88,10 @@ On first launch Stillhands picks a **random shortcut** such as ⌃⌥⇧J. It's 
   <img src="docs/images/settings-dark.png" width="330" alt="Settings window, dark mode">
 </p>
 
+<p align="center">
+  <img src="docs/images/face-setup.png" width="700" alt="Setting up face unlock: a ring fills while it learns your face, then each blink is marked">
+</p>
+
 ## Settings
 
 These are all the settings there are. The shortcut and Open at login live in Settings…; everything else is in the ✋ menu (and most of it in Settings too).
@@ -97,7 +102,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 | Clicks & scrolling | On | Blocks mouse buttons, taps, scrolling and trackpad gestures. |
 | Pointer movement | On | Freezes the cursor where it is. |
 | Black out screens | Off | Also covers every display with black while locked. |
-| Photo when touched | Off | Takes a webcam photo when someone touches the Mac while locked: on the first touch, then at most every 30 s, up to 20 per lock. Saved to `~/Pictures/Stillhands/<day>/<time>.jpg` and deleted after 3 months. |
+| Photo when touched | Off | Takes a webcam photo when someone touches the Mac while locked: on the first touch, then at most every 30 s, up to 20 per lock. Saved to `~/Pictures/Stillhands/<day>/<time>.jpg` and deleted after 3 months. With **Unlock with face** on, photos that show only you are deleted when you unlock. |
 | Shortcut | Random | **Record** your own (at least two modifier keys) or roll a new one with 🎲. |
 | Require Touch ID | Off | After the shortcut, unlocking also needs your fingerprint. Without a usable sensor (lid closed, keyboard without Touch ID) the shortcut alone unlocks. |
 | Unlock with face | Off | Touch the locked Mac, look at the camera and blink 3 times to unlock. Less secure and less battle-tested than Touch ID: a video of you can fool it. Turning it on downloads an 18 MB face model once and records your face. **Remove Face Data** deletes both. |
@@ -112,6 +117,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 - **No surprises with passwords.** Stillhands refuses to lock while a password field is focused (see below).
 - **Touch ID, if you want it.** With **Require Touch ID** on, knowing the shortcut is not enough. The fingerprint check is done by macOS; Stillhands only hears yes or no. Quit is disabled while locked. Keep both **Keyboard** and **Clicks & scrolling** locked, though: with either one free, someone can still force-quit Stillhands, and input comes back.
 - **Photos stay local.** Photos are plain JPEGs in `~/Pictures/Stillhands`, readable only by your user account, left out of Time Machine backups, and removed after 3 months. The camera light is on while a photo is taken. These are photos of other people, so check the privacy rules where you use them (in the EU: the GDPR).
+- **Whose photo is it?** With **Unlock with face** on, each photo is compared with your face on your Mac. A photo is deleted only if it shows one face that clearly matches yours, and only after you unlock yourself, not when the safety timer does. The rest count as "someone else" or "unclear". It can be wrong: someone holding up a photo of you may have that picture deleted. Nothing about other people's faces is stored besides the photo. This is face recognition of other people, which has stricter rules than taking photos, especially at work (in the EU: the GDPR).
 - **Face unlock is the weakest way in.** It is less secure and less battle-tested than Touch ID. A video of you blinking can unlock your Mac, and a close relative may pass as you. It adds a way in next to the shortcut and Touch ID, so turning it on makes your Mac easier to unlock, never harder. Leave it off if you lock for security rather than against toddlers and cats.
 - **Your face stays on your Mac.** Setup keeps 5 face measurements (128 numbers each, no image) in `~/Library/Application Support/Stillhands/face.json`, readable only by your user account and left out of backups. Face unlock keeps camera frames in memory only. On the [LFW](https://vis-www.cs.umass.edu/lfw/) photo benchmark it accepted 97.4% of same-person pairs and none of 3,000 different-person pairs. That benchmark says nothing about blinks, your camera or your light.
 - **One download, started by you.** Stillhands makes no network connection, except one download that you start by turning on **Unlock with face**. It fetches the face model (18 MB) from this repository's GitHub releases, checks it against a SHA-256 built into the app, and stores it in `~/Library/Application Support/Stillhands`. Nothing is uploaded. **Remove Face Data** deletes the model and your face template.
@@ -121,7 +127,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 
 - **Password fields.** While a password field has focus, macOS turns on Secure Input and hides keystrokes from all apps, including Stillhands. Stillhands therefore won't lock at that moment, because it couldn't see your unlock shortcut. For the same reason, if a password field takes focus while locked, typing reaches that field.
 - **Touch ID prompt.** With **Black out screens** on, the black-out lifts while the prompt is shown, so you can see it. While clicks and keys are locked, the prompt's Cancel button can't be used either; it closes by itself after 30 seconds and Stillhands stays locked. After too many failed fingers macOS locks Touch ID until you enter your password, so Stillhands stays locked until the safety timer.
-- **Face unlock.** A video of you, or a photo with the eyes cut out, can fool it, and close relatives may be accepted. Bad light makes it fail, and so does **Black out screens** in a dark room, because the screen no longer lights your face. The shortcut always works. If you will sit in front of the locked Mac for a long time, turn it off: natural blinking can, rarely, look like the gesture. Blink detection is new and not widely tested, and face unlock has only been tried on Apple silicon with macOS 27.
+- **Face unlock.** A video of you, or a photo with the eyes cut out, can fool it, and close relatives may be accepted. Bad light makes it fail, and so does **Black out screens** in a dark room, because the screen no longer lights your face. The shortcut always works. If you will sit in front of the locked Mac for a long time, turn it off: natural blinking can, rarely, look like the gesture. Blink detection is new, not widely tested and not tested with glasses, and face unlock has only been tried on Apple silicon with macOS 27.
 - **Hardware buttons.** The power / Touch ID button and a forced restart can't be blocked. That's also your last-resort escape.
 - **Key labels use the US layout.** On other layouts the shortcut is the same physical keys, but the label may show a different character.
 - **Release builds are ad-hoc signed** (no paid Apple Developer ID). Updating to a new release (also via `brew upgrade`) therefore asks for Accessibility again: remove Stillhands from the Accessibility list with **−** and add it again. Until you do, the ✋ in the menu bar is dimmed. With **Photo when touched** or **Unlock with face** on, macOS asks for Camera access again too.
@@ -161,7 +167,7 @@ The app binary (`dist/Stillhands.app/Contents/MacOS/Stillhands`) has three devel
 | `--face-blink-test [file.csv]` | Turns on the camera for a guided test of about a minute: no blinking, 8 sets of 3 blinks, then normal use. Prints the blinks counted per part and whether they would unlock, and saves the eye openness per frame, no images (default `dist/blinks.csv`). |
 
 ```
-Sources/StillhandsCore   pure logic: shortcuts, reserved combos, the event policy, face matching and blinks (unit-tested)
+Sources/StillhandsCore   pure logic: shortcuts, reserved combos, the event policy, face matching, blinks and photo sorting (unit-tested)
 Sources/Stillhands       the app: event tap, menu bar, settings window, HUD, black-out, camera, face unlock, docs renderer
 scripts/                 build, signing, icon, screenshot, face model and Homebrew cask scripts
 ```

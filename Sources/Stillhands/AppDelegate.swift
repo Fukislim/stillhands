@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if !state.didOnboard {
+            state.seenVersion = AppState.version
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.settings.show()
                 self?.state.didOnboard = true

@@ -25,7 +25,7 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
    Eyes reopen to only about 0.65 × baseline between quick blinks, so a blink now ends on a rise of 0.15 × baseline instead of at 0.75 ×. Deliberate sets took at most 0.8 s and the closest three natural blinks 2.2 s, so the window went from 2.5 s to 1.5 s.
 
    Still open: a live run in the locked app. Glasses move to "After 0.3.0", because the owner wears none. The settings are tuned on the same recording they are measured on, from one person.
-3. **"What's New" menu item: owner's call.** Recommended over a changelog popup: a one-time item in the menu after an update that opens the changelog in the browser and disappears once clicked. New installs do not see it.
+3. **Before release:** the version is already 0.3.0. Change the changelog heading to `[0.3.0] - <date>`. **What's New** links to `CHANGELOG.md` at tag `v0.3.0`, so it gives a 404 until the release exists.
 4. **Acceptance on this MacBook**, with `dist/Stillhands.app`:
    - With the setting never turned on, on a fresh defaults domain: no camera use beyond Photo when touched, no network request.
    - First setup downloads (after item 1), enrolls and verifies. A wrong hash (edit the constant in a debug build) refuses to install. Offline setup shows an error and leaves the setting off.
@@ -37,12 +37,12 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
    - `tccutil reset Camera io.github.fukislim.stillhands`: touches do nothing, the shortcut unlocks as before, Settings says face unlock is paused.
    - The safety timer fires during an attempt: unlocks, camera stops.
    - Photo when touched and a face attempt on the same touch both work.
+   - Setup: the ring fills, each blink fills a mark, Try Again after slow blinks does not record the face again, Done closes the sheet.
+   - Photo when touched on: your own touch leaves no photo after unlocking by face, by shortcut and by Touch ID. Someone else's touch leaves a photo, and the banner says "Someone else in 1 photo". After the safety timer all photos stay.
+   - Look down at the keyboard while touching and unlock by shortcut: the photo may stay as unclear, but must not say someone else.
+   - What's New shows in the menu after the update and is gone after a click.
    - Dim light: note how often it fails.
 5. **Pull request description:** the Gate A table below, the Gate B results, the decisions and the risks.
-
-6. **README, Known limits:** say that face unlock is untested with glasses, until the tests below are done.
-7. **Drop the owner's own photo: owner's call.** Today a touch with Photo when touched on saves a photo after about 1 s, also when that touch ends in a face unlock. Proposal: after a face unlock, delete the photos from attempts in which the owner was recognised, and leave them out of the photo count. Keep photos from other touches in the same lock, and keep everything when the attempt does not unlock. Cost: someone who gets in with a video of the owner leaves no photo of that attempt.
-8. **Visual setup: owner's call.** Proposal for 0.3.0: a large round camera preview with a ring that fills while the face is recorded, then three marks that fill live with each counted blink, and a clear finish. Own design: no Face ID glyph, animation or sound. No personal thresholds yet, see below.
 
 ## After 0.3.0
 
@@ -70,7 +70,20 @@ LFW, 7,701 images, 3,000 same-person and 3,000 different-person pairs, every det
 | 0.45 | 96.67% | 0.00% |
 | 0.50 | 94.00% | 0.00% |
 
+## Photo sorting, measured on 2026-12-28
+
+Every fourth LFW pair, one reference photo per person (the app uses five).
+
+| Photo shows | Kept as someone else | Kept as unclear | Deleted |
+|---|---|---|---|
+| Same person, 613 photos | 30, of which 26 have a second face | 132 | 451 |
+| Someone else, 629 photos | 514 | 115 | 0 |
+| Both, 629 photos | 510 | 118 | 1 |
+
 ## Decisions
+
+- **Own photos are deleted on unlock** at similarity 0.5 or more with exactly one face, stricter than the 0.42 for unlocking. Someone else is below 0.3. Photos from the attempt that unlocked count as the owner's, because blinking eyes match badly. The safety timer deletes nothing, since nobody proved who they are.
+- **A menu item instead of a changelog popup,** because macOS already asks for Accessibility again after an update.
 
 - **Face unlock is an extra path,** independent of Require Touch ID, default off. Without camera, model or template, nothing changes.
 - **A touch starts the check, three quick blinks within 1.5 s confirm it.** The blinks stop a still photo and make sitting in front of the locked Mac unlikely to unlock it.

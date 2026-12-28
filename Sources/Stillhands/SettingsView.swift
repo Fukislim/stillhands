@@ -8,7 +8,6 @@ struct SettingsView: View {
     @ObservedObject var faceSetup: FaceSetup
     var openAccessibility: () -> Void = {}
 
-    private static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
     private static let repo = URL(string: "https://github.com/fukislim/stillhands")!
 
     var body: some View {
@@ -175,7 +174,7 @@ struct SettingsView: View {
 
     private var footer: some View {
         HStack {
-            Text("v\(Self.version)")
+            Text("v\(AppState.version)")
             Link("GitHub", destination: Self.repo)
             Spacer()
         }

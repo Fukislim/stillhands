@@ -2,6 +2,8 @@ import Foundation
 import StillhandsCore
 
 final class AppState: ObservableObject {
+    static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+
     private let store: UserDefaults?
 
     @Published var shortcut: Shortcut { didSet { save(try? JSONEncoder().encode(shortcut), "shortcut") } }
@@ -15,6 +17,7 @@ final class AppState: ObservableObject {
     @Published var autoUnlockMinutes: Int { didSet { save(autoUnlockMinutes, "autoUnlockMinutes") } }
     @Published var iconStyle: IconStyle { didSet { save(iconStyle.rawValue, "iconStyle") } }
     @Published var didOnboard: Bool { didSet { save(didOnboard, "didOnboard") } }
+    @Published var seenVersion: String? { didSet { save(seenVersion, "seenVersion") } }
 
     @Published var isLocked = false
     var photosWhileLocked = 0
@@ -42,6 +45,7 @@ final class AppState: ObservableObject {
         autoUnlockMinutes = store?.object(forKey: "autoUnlockMinutes") as? Int ?? 30
         iconStyle = store?.string(forKey: "iconStyle").flatMap(IconStyle.init(rawValue:)) ?? .hand
         didOnboard = store?.bool(forKey: "didOnboard") ?? false
+        seenVersion = store?.string(forKey: "seenVersion")
         if saved == nil { save(try? JSONEncoder().encode(shortcut), "shortcut") }
     }
 
@@ -52,6 +56,8 @@ final class AppState: ObservableObject {
         if lockPointer { c.insert(.pointer) }
         return c
     }
+
+    var hasNews: Bool { didOnboard && seenVersion != Self.version }
 
     var canLock: Bool { axTrusted && tapError == nil && !activeCategories.isEmpty }
 

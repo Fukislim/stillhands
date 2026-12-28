@@ -88,6 +88,12 @@ final class MenuBar: NSObject, NSMenuDelegate {
         face.state = state.unlockWithFace ? .on : .off
         face.isEnabled = unlocked
         menu.addItem(face)
+        if state.hasNews {
+            menu.addItem(ActionItem("What's New in \(AppState.version)…") { [state] in
+                state.seenVersion = AppState.version
+                NSWorkspace.shared.open(URL(string: "https://github.com/fukislim/stillhands/blob/v\(AppState.version)/CHANGELOG.md")!)
+            })
+        }
         menu.addItem(ActionItem("Settings…", key: ",", handler: actions.openSettings))
 
         menu.addItem(.separator())
