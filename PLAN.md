@@ -1,6 +1,6 @@
 # Plan for unlocking with your face
 
-Branch `feat/face-unlock`, one pull request. Remove this file before the pull request merges.
+Branch `feat/face-unlock`, one pull request. Before the pull request merges, cut this file down to the section "After 0.3.0".
 
 All code, tests and docs are committed. What is left needs the owner: a GitHub release, a camera and a face.
 
@@ -24,7 +24,7 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
 
    Eyes reopen to only about 0.65 × baseline between quick blinks, so a blink now ends on a rise of 0.15 × baseline instead of at 0.75 ×. Deliberate sets took at most 0.8 s and the closest three natural blinks 2.2 s, so the window went from 2.5 s to 1.5 s.
 
-   Still open: a live run with `.build/release/Stillhands --face-blink-test`, and a recording with glasses. The settings are tuned on the same recording they are measured on, from one person.
+   Still open: a live run in the locked app. Glasses move to "After 0.3.0", because the owner wears none. The settings are tuned on the same recording they are measured on, from one person.
 3. **"What's New" menu item: owner's call.** Recommended over a changelog popup: a one-time item in the menu after an update that opens the changelog in the browser and disappears once clicked. New installs do not see it.
 4. **Acceptance on this MacBook**, with `dist/Stillhands.app`:
    - With the setting never turned on, on a fresh defaults domain: no camera use beyond Photo when touched, no network request.
@@ -37,8 +37,24 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
    - `tccutil reset Camera io.github.fukislim.stillhands`: touches do nothing, the shortcut unlocks as before, Settings says face unlock is paused.
    - The safety timer fires during an attempt: unlocks, camera stops.
    - Photo when touched and a face attempt on the same touch both work.
-   - Dim light, glasses on and off: note how often it fails.
+   - Dim light: note how often it fails.
 5. **Pull request description:** the Gate A table below, the Gate B results, the decisions and the risks.
+
+6. **README, Known limits:** say that face unlock is untested with glasses, until the tests below are done.
+7. **Drop the owner's own photo: owner's call.** Today a touch with Photo when touched on saves a photo after about 1 s, also when that touch ends in a face unlock. Proposal: after a face unlock, delete the photos from attempts in which the owner was recognised, and leave them out of the photo count. Keep photos from other touches in the same lock, and keep everything when the attempt does not unlock. Cost: someone who gets in with a video of the owner leaves no photo of that attempt.
+8. **Visual setup: owner's call.** Proposal for 0.3.0: a large round camera preview with a ring that fills while the face is recorded, then three marks that fill live with each counted blink, and a clear finish. Own design: no Face ID glyph, animation or sound. No personal thresholds yet, see below.
+
+## After 0.3.0
+
+Fixes from this section ship as 0.3.1.
+
+1. **Test with more people and conditions.** Friends of the owner who wear glasses can record with the released app after setting up face unlock: `/Applications/Stillhands.app/Contents/MacOS/Stillhands --face-blink-test ~/Desktop/blinks.csv`. The file holds eye openness per frame, no images. Ask before sharing it and never commit it.
+   - Glasses: clear, thick frames, reflections from the screen, tinted.
+   - Eyes: narrow eyes, long lashes or heavy make-up, contact lenses.
+   - Conditions: dim light, a window behind, head tilted, far away and close by, an external webcam.
+   - Per case: 8 sets of 3 blinks, 10 s without blinking, 15 s of normal use, then 10 real unlocks. Same bar as Gate B: at least 7 of 8 sets unlock, normal use never does.
+   - Recognition: set up without glasses and unlock with them, and the other way round. A close relative must stay locked out.
+2. **Personal blink calibration,** only if those recordings show that one setting does not fit everyone. Measure how far someone's eyes close and reopen during setup and adjust `BlinkDetector` within fixed limits, so a poor calibration cannot make it accept natural blinks.
 
 ## Gate A, measured on 2026-12-21
 
