@@ -11,7 +11,7 @@ final class InputBlocker {
     private let camera: TouchCamera
     private let faceCheck: FaceCheck
     private let touchID = TouchID()
-    private var face: (engine: FaceEngine, template: FaceTemplate)?
+    private var face: OwnerFace?
     private var showsBlinkPrompt = false
     private var session = LockSession()
     private var policy: EventPolicy
@@ -28,7 +28,7 @@ final class InputBlocker {
         self.camera = camera
         self.faceCheck = faceCheck
         policy = EventPolicy(shortcut: state.shortcut)
-        camera.onSaved = { [weak self] in self?.photoSaved(takenAt: $0) }
+        camera.onSaved = { [weak self] in self?.photoSaved($0) }
         state.$shortcut.sink { [weak self] in self?.policy.shortcut = $0 }.store(in: &bag)
         state.$isRecording.sink { [weak self] in self?.policy.isRecording = $0 }.store(in: &bag)
     }
@@ -108,7 +108,7 @@ final class InputBlocker {
 
     private func noteTouch() {
         let now = Date()
-        if session.touch(at: now) && state.photoOnTouch { camera.snap() }
+        if session.touch(at: now) && state.photoOnTouch { camera.snap(at: now, owner: face) }
         startFaceCheck(at: now)
     }
 
@@ -129,14 +129,14 @@ final class InputBlocker {
         }
     }
 
-    private static func loadFace() -> (engine: FaceEngine, template: FaceTemplate)? {
-        guard CameraFeed.isAuthorized, let template = FaceStore.load(), let engine = FaceEngine() else { return nil }
-        return (engine, template)
+    private func photoSaved(_ photo: TouchPhoto) {
+        session.photoSaved(photo)
+        dropOwnPhotos()
     }
 
-    private func photoSaved(takenAt: Date) {
-        session.photoSaved(takenAt: takenAt)
-        state.photosWhileLocked = session.savedPhotos
+    private func dropOwnPhotos() {
+        camera.delete(session.takeOwnPhotos())
+        state.photosWhileLocked = session.photos.count
     }
 
     func requestUnlock() {
@@ -178,7 +178,7 @@ final class InputBlocker {
         policy.active = categories
         policy.isLocked = true
         session.lock(at: Date(), requireTouchID: state.unlockWithTouchID)
-        face = state.unlockWithFace ? Self.loadFace() : nil
+        face = state.unlockWithFace ? OwnerFace.load() : nil
         state.photosWhileLocked = 0
         camera.prune()
 
@@ -227,6 +227,8 @@ final class InputBlocker {
         cover.hide()
 
         state.isLocked = false
-        hud.show(message, symbol: "lock.open.fill")
+        dropOwnPhotos()
+        let needsReading = session.photos.contains { $0.subject != nil }
+        hud.show(message, symbol: "lock.open.fill", duration: needsReading ? 4 : 1.2)
     }
 }

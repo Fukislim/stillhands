@@ -29,11 +29,23 @@ final class FaceEngine {
     }
 
     func read(_ frame: CVPixelBuffer) -> FaceReading? {
-        autoreleasepool { reading(CIImage(cvPixelBuffer: frame), VNImageRequestHandler(cvPixelBuffer: frame), usableOnly: true) }
+        autoreleasepool {
+            guard let face = largest(faces(VNImageRequestHandler(cvPixelBuffer: frame))), Self.isUsable(face) else { return nil }
+            return reading(face, in: CIImage(cvPixelBuffer: frame))
+        }
     }
 
     func inspect(_ image: CGImage) -> FaceReading? {
-        autoreleasepool { reading(CIImage(cgImage: image), VNImageRequestHandler(cgImage: image), usableOnly: false) }
+        autoreleasepool { largest(faces(VNImageRequestHandler(cgImage: image))).flatMap { reading($0, in: CIImage(cgImage: image)) } }
+    }
+
+    func clearFaces(in frame: CVPixelBuffer) -> [[Float]?] {
+        autoreleasepool {
+            let image = CIImage(cvPixelBuffer: frame)
+            return faces(VNImageRequestHandler(cvPixelBuffer: frame)).map { face in
+                Self.isUsable(face) && abs(face.pitch?.doubleValue ?? 0) <= Self.maxTilt ? reading(face, in: image)?.embedding : nil
+            }
+        }
     }
 
     func selfTest() -> Bool {
@@ -41,14 +53,18 @@ final class FaceEngine {
         return embedding.count == 128 && embedding.allSatisfy(\.isFinite)
     }
 
-    private func reading(_ image: CIImage, _ handler: VNImageRequestHandler, usableOnly: Bool) -> FaceReading? {
+    private func faces(_ handler: VNImageRequestHandler) -> [VNFaceObservation] {
         let request = VNDetectFaceLandmarksRequest()
-        guard (try? handler.perform([request])) != nil,
-              let face = request.results?.max(by: { Self.area($0) < Self.area($1) }),
-              let landmarks = face.landmarks else { return nil }
-        let usable = Self.isUsable(face)
-        guard usable || !usableOnly else { return nil }
+        try? handler.perform([request])
+        return request.results ?? []
+    }
 
+    private func largest(_ faces: [VNFaceObservation]) -> VNFaceObservation? {
+        faces.max { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }
+    }
+
+    private func reading(_ face: VNFaceObservation, in image: CIImage) -> FaceReading? {
+        guard let landmarks = face.landmarks else { return nil }
         let size = image.extent.size
         func points(_ region: VNFaceLandmarkRegion2D?) -> [CGPoint] {
             (region?.pointsInImage(imageSize: size) ?? []).map { CGPoint(x: $0.x, y: size.height - $0.y) }
@@ -63,7 +79,7 @@ final class FaceEngine {
         let noseTip = CGPoint(x: nose.map(\.x).reduce(0, +) / CGFloat(nose.count), y: nose.map(\.y).reduce(0, +) / CGFloat(nose.count))
         let alignment = FaceAlignment.transform(from: [pupils[0], pupils[1], noseTip, mouthLeft, mouthRight])
         guard let embedding = embed(aligned(image, alignment)) else { return nil }
-        return FaceReading(embedding: embedding, openness: openness, usable: usable)
+        return FaceReading(embedding: embedding, openness: openness, usable: Self.isUsable(face))
     }
 
     private func aligned(_ image: CIImage, _ alignment: CGAffineTransform) -> CIImage {
@@ -81,10 +97,6 @@ final class FaceEngine {
               let values = try? model.prediction(from: features).featureValue(for: "embedding")?.multiArrayValue
         else { return nil }
         return (0..<values.count).map { values[$0].floatValue }
-    }
-
-    private static func area(_ face: VNFaceObservation) -> CGFloat {
-        face.boundingBox.width * face.boundingBox.height
     }
 
     private static func isUsable(_ face: VNFaceObservation) -> Bool {

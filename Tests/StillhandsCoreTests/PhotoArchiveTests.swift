@@ -17,7 +17,7 @@ import Testing
     @Test func namesUseLocalDayAndTime() {
         let d = Self.date("2026-09-30T22:46:07Z")
         #expect(Self.archive.folderName(for: d) == "2026-10-01")
-        #expect(Self.archive.fileName(for: d) == "00-46-07.jpg")
+        #expect(Self.archive.path(for: d) == "2026-10-01/00-46-07.jpg")
     }
 
     @Test(arguments: [

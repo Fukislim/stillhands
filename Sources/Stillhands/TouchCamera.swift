@@ -7,13 +7,14 @@ final class TouchCamera {
     static let warmUp: TimeInterval = 1
     static let giveUp: TimeInterval = 10
 
-    var onSaved: (Date) -> Void = { _ in }
+    var onSaved: (TouchPhoto) -> Void = { _ in }
     private let feed: CameraFeed
     private let archive = PhotoArchive()
     private let queue = DispatchQueue(label: "io.github.fukislim.stillhands.photos")
     private lazy var context = CIContext()
     private var subscription: UUID?
     private var touchedAt = Date()
+    private var owner: OwnerFace?
     private var firstFrameAt: Date?
 
     init(feed: CameraFeed) { self.feed = feed }
@@ -34,11 +35,21 @@ final class TouchCamera {
         }
     }
 
-    func snap() {
-        let now = Date()
+    func delete(_ photos: [TouchPhoto]) {
+        queue.async { [archive] in
+            for photo in photos {
+                let file = Self.folder.appending(path: archive.path(for: photo.takenAt))
+                try? FileManager.default.removeItem(at: file)
+                rmdir(file.deletingLastPathComponent().path)
+            }
+        }
+    }
+
+    func snap(at now: Date, owner: OwnerFace?) {
         feed.queue.async { [self] in
             guard subscription == nil, CameraFeed.isAuthorized else { return }
             touchedAt = now
+            self.owner = owner
             firstFrameAt = nil
             let id = feed.subscribe { [weak self] frame, time in self?.received(frame, at: time) }
             subscription = id
@@ -56,10 +67,11 @@ final class TouchCamera {
 
         finish()
         let image = CIImage(cvPixelBuffer: frame)
-        let takenAt = touchedAt
+        let photo = TouchPhoto(takenAt: touchedAt, faces: owner?.similarities(in: frame))
+        owner = nil
         queue.async { [self] in
-            if (try? save(image, takenAt: takenAt)) != nil {
-                DispatchQueue.main.async { self.onSaved(takenAt) }
+            if (try? save(image, takenAt: photo.takenAt)) != nil {
+                DispatchQueue.main.async { self.onSaved(photo) }
             }
         }
     }
@@ -70,9 +82,9 @@ final class TouchCamera {
     }
 
     private func save(_ image: CIImage, takenAt: Date) throws {
-        let dir = Self.folder.appending(path: archive.folderName(for: takenAt))
+        let file = Self.folder.appending(path: archive.path(for: takenAt))
         PrivateFolder.prepare(Self.folder)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try context.writeJPEGRepresentation(of: image, to: dir.appending(path: archive.fileName(for: takenAt)), colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try context.writeJPEGRepresentation(of: image, to: file, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
     }
 }

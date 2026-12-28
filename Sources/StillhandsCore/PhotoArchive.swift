@@ -11,6 +11,8 @@ public struct PhotoArchive: Sendable {
 
     public func fileName(for date: Date) -> String { formatter("HH-mm-ss").string(from: date) + ".jpg" }
 
+    public func path(for date: Date) -> String { folderName(for: date) + "/" + fileName(for: date) }
+
     public func expired(_ folders: [String], now: Date) -> [String] {
         guard let cutoff = calendar.date(byAdding: .month, value: -Self.keepMonths, to: calendar.startOfDay(for: now)) else {
             return []
