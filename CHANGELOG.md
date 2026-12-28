@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
-- **Unlock with face** (optional, off by default): touch the locked Mac, look at the camera and blink 3 times. Works next to the shortcut and Touch ID. Turning it on downloads an 18 MB face model from this repository's GitHub releases once; nothing is uploaded. Less secure and less battle-tested than Touch ID: a video of you can fool it.
+- **Unlock with face** (experimental, off by default): touch the locked Mac, look at the camera and blink 3 times. Works next to the shortcut and Touch ID. Turning it on downloads an 18 MB face model from this repository's GitHub releases once; nothing is uploaded. Less secure and less battle-tested than Touch ID: a video of you can fool it. Tested so far by one person, on one Mac, without glasses.
 - With **Unlock with face** set up, **Photo when touched** compares each photo with your face. Photos that show only you are deleted when you unlock, and the banner says how many show someone else or are unclear.
 - **What's New** in the ✋ menu after an update, until you open it.
 

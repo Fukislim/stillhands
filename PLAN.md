@@ -2,7 +2,7 @@
 
 Branch `feat/face-unlock`, one pull request. Before the pull request merges, cut this file down to the section "After 0.3.0".
 
-All code, tests and docs are committed. What is left needs the owner: a GitHub release, a camera and a face.
+All code, tests and docs are committed. What is left needs the owner: the other live checks, then the pull request and the release.
 
 ## Rules that still apply
 
@@ -14,8 +14,8 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
 
 ## Open
 
-1. **Create the model release.** Ask the owner first. Upload exactly `dist/FaceModel.mlpackage.zip` from this worktree: 17,857,579 bytes, SHA-256 `b824c7be66464cceb9ec8d2799682d15de39da40723c8080820170fd98df350a`, the value of `FaceModelStore.sha256`. `make clean` deletes it, and `make model` may produce a zip with another hash; then the constant must change too. The command is in the README under Releasing.
-2. **Gate B, blinks: passes on one recording, live check open.** Measured on 2026-12-28 by replaying the owner's recording (`dist/blinks.csv`, local only, never commit it) through the detector, at 30 fps and at half that rate:
+1. **Model release: done on 2026-12-28.** `face-model-1` is online as a pre-release marked experimental, and the app installed the model from it. Never replace or delete its asset.
+2. **Gate B, blinks: passed.** Measured on 2026-12-28 by replaying the owner's recording (`dist/blinks.csv`, local only, never commit it) through the detector, at 30 fps and at half that rate:
 
    | | Before | After |
    |---|---|---|
@@ -24,12 +24,11 @@ All code, tests and docs are committed. What is left needs the owner: a GitHub r
 
    Eyes reopen to only about 0.65 × baseline between quick blinks, so a blink now ends on a rise of 0.15 × baseline instead of at 0.75 ×. Deliberate sets took at most 0.8 s and the closest three natural blinks 2.2 s, so the window went from 2.5 s to 1.5 s.
 
-   Still open: a live run in the locked app. Glasses move to "After 0.3.0", because the owner wears none. The settings are tuned on the same recording they are measured on, from one person.
+   The owner then unlocked the locked app 10 out of 10 times on 2026-12-28. Glasses move to "After 0.3.0", because the owner wears none. The settings are tuned on the same recording they are measured on, from one person.
 3. **Before release:** the version is already 0.3.0. Change the changelog heading to `[0.3.0] - <date>`. **What's New** links to `CHANGELOG.md` at tag `v0.3.0`, so it gives a 404 until the release exists.
 4. **Acceptance on this MacBook**, with `dist/Stillhands.app`:
    - With the setting never turned on, on a fresh defaults domain: no camera use beyond Photo when touched, no network request.
-   - First setup downloads (after item 1), enrolls and verifies. A wrong hash (edit the constant in a debug build) refuses to install. Offline setup shows an error and leaves the setting off.
-   - Lock, touch the trackpad, look, blink three times: unlocks within about 4 s, and the banner does not count the owner's touch.
+   - First setup downloads, enrolls and verifies. A wrong hash (edit the constant in a debug build) refuses to install. Offline setup shows an error and leaves the setting off.
    - Lock, touch, look, do not blink: stays locked, camera light off within 9 s.
    - Another person, or a photo of the owner: stays locked.
    - Five minutes watching the locked screen, touching every 15 s, blinking naturally: no unlock.

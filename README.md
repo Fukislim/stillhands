@@ -69,7 +69,7 @@ A ✋ appears in your menu bar. It changes while locked (a crossed-out hand, by 
 
 - **Lock:** press your shortcut, or click ✋ (one or two fingers) › **Lock Now**.
 - **Unlock:** press the same shortcut again. With **Require Touch ID** on, a Touch ID prompt follows: touch the sensor to unlock.
-- **Unlock with face** (optional, off by default): touch the locked Mac and look at the camera. When the banner says **Blink 3 times quickly**, do that within 1.5 seconds. It works next to the shortcut and Touch ID, never instead of them. It is less secure and less battle-tested than Touch ID; see [Security & privacy](#security--privacy).
+- **Unlock with face** (experimental, off by default): touch the locked Mac and look at the camera. When the banner says **Blink 3 times quickly**, do that within 1.5 seconds. It works next to the shortcut and Touch ID, never instead of them. It is less secure and less battle-tested than Touch ID; see [Security & privacy](#security--privacy).
 - **Quick options:** the ✋ menu toggles what gets locked, black-out and the auto-unlock timer with one click.
 - **Menu bar icon:** pick a style right in the ✋ menu, from a basic row (hand, spread hand, padlock, eye) and a funky row (alien, genie lamp, cat, Eye of Horus). Each option previews its unlocked and locked look side by side.
 - **Settings…** (⌘,) opens the full window: record or randomize the shortcut, open at login.
@@ -105,7 +105,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 | Photo when touched | Off | Takes a webcam photo when someone touches the Mac while locked: on the first touch, then at most every 30 s, up to 20 per lock. Saved to `~/Pictures/Stillhands/<day>/<time>.jpg` and deleted after 3 months. With **Unlock with face** on, photos that show only you are deleted when you unlock. |
 | Shortcut | Random | **Record** your own (at least two modifier keys) or roll a new one with 🎲. |
 | Require Touch ID | Off | After the shortcut, unlocking also needs your fingerprint. Without a usable sensor (lid closed, keyboard without Touch ID) the shortcut alone unlocks. |
-| Unlock with face | Off | Touch the locked Mac, look at the camera and blink 3 times to unlock. Less secure and less battle-tested than Touch ID: a video of you can fool it. Turning it on downloads an 18 MB face model once and records your face. **Remove Face Data** deletes both. |
+| Unlock with face | Off | Experimental. Touch the locked Mac, look at the camera and blink 3 times to unlock. Less secure and less battle-tested than Touch ID: a video of you can fool it. Turning it on downloads an 18 MB face model once and records your face. **Remove Face Data** deletes both. |
 | Auto-unlock after | 30 min | Safety net: unlocks by itself, also without Touch ID. Off / 5 / 15 / 30 / 60 min. |
 | Menu bar icon | Hand | Basic: Hand, Spread Hand, Padlock, Eye. Funky: Alien, Genie Lamp, Cat, Eye of Horus. |
 | Open at login | Off | Starts Stillhands when you log in. |
@@ -127,7 +127,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 
 - **Password fields.** While a password field has focus, macOS turns on Secure Input and hides keystrokes from all apps, including Stillhands. Stillhands therefore won't lock at that moment, because it couldn't see your unlock shortcut. For the same reason, if a password field takes focus while locked, typing reaches that field.
 - **Touch ID prompt.** With **Black out screens** on, the black-out lifts while the prompt is shown, so you can see it. While clicks and keys are locked, the prompt's Cancel button can't be used either; it closes by itself after 30 seconds and Stillhands stays locked. After too many failed fingers macOS locks Touch ID until you enter your password, so Stillhands stays locked until the safety timer.
-- **Face unlock.** A video of you, or a photo with the eyes cut out, can fool it, and close relatives may be accepted. Bad light makes it fail, and so does **Black out screens** in a dark room, because the screen no longer lights your face. The shortcut always works. If you will sit in front of the locked Mac for a long time, turn it off: natural blinking can, rarely, look like the gesture. Blink detection is new, not widely tested and not tested with glasses, and face unlock has only been tried on Apple silicon with macOS 27.
+- **Face unlock is experimental** and still a work in progress: so far it was tested by one person, on one Mac, without glasses. A video of you, or a photo with the eyes cut out, can fool it, and close relatives may be accepted. Bad light makes it fail, and so does **Black out screens** in a dark room, because the screen no longer lights your face. The shortcut always works. If you will sit in front of the locked Mac for a long time, turn it off: natural blinking can, rarely, look like the gesture. It has only been tried on Apple silicon with macOS 27.
 - **Hardware buttons.** The power / Touch ID button and a forced restart can't be blocked. That's also your last-resort escape.
 - **Key labels use the US layout.** On other layouts the shortcut is the same physical keys, but the label may show a different character.
 - **Release builds are ad-hoc signed** (no paid Apple Developer ID). Updating to a new release (also via `brew upgrade`) therefore asks for Accessibility again: remove Stillhands from the Accessibility list with **−** and add it again. Until you do, the ✋ in the menu bar is dimmed. With **Photo when touched** or **Unlock with face** on, macOS asks for Camera access again too.
@@ -185,8 +185,8 @@ The same run updates the Homebrew cask in [`fukislim/homebrew-tap`](https://gith
 The face model has its own release, `face-model-1`, made once by hand from the output of `make model`:
 
 ```sh
-gh release create face-model-1 dist/FaceModel.mlpackage.zip Resources/FaceModel-LICENSE.txt --latest=false \
-  --title "Face model 1" --notes "SFace from OpenCV Zoo (Apache-2.0), converted to Core ML. Downloaded by Stillhands when Unlock with face is turned on."
+gh release create face-model-1 dist/FaceModel.mlpackage.zip Resources/FaceModel-LICENSE.txt --prerelease --latest=false \
+  --title "Face model 1 (experimental)" --notes "SFace from OpenCV Zoo (Apache-2.0), converted to Core ML. Downloaded by Stillhands when Unlock with face is turned on."
 ```
 
 Every released app downloads from that tag, so never replace or delete its asset. A new model gets a new tag (`face-model-2`), a new URL and SHA-256 in `FaceModelStore`, and a new `FaceTemplate.currentModelID`, which asks everyone to set up their face again.
