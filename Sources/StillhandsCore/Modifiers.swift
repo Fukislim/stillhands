@@ -1,6 +1,6 @@
 public struct Modifiers: OptionSet, Codable, Hashable, Sendable {
     public let rawValue: UInt8
-    public init(rawValue: UInt8) { self.rawValue = rawValue }
+    public init(rawValue: UInt8) { self.rawValue = rawValue & 0b1111 }
 
     public static let control = Modifiers(rawValue: 1)
     public static let option = Modifiers(rawValue: 2)

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 final class SettingsWindow: NSObject, NSWindowDelegate {
@@ -6,11 +7,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private let recorder: ShortcutRecorder
     private let faceSetup: FaceSetup
     private var window: NSWindow?
+    private var lockWatch: AnyCancellable?
 
     init(state: AppState, faceSetup: FaceSetup) {
         self.state = state
         self.faceSetup = faceSetup
         recorder = ShortcutRecorder(state: state)
+        super.init()
+        lockWatch = state.$isLocked.filter { $0 }.sink { [weak self] _ in self?.stopSetups() }
     }
 
     func show() {
@@ -36,7 +40,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         state.cameraAllowed = CameraFeed.isAuthorized
     }
 
+    func windowDidResignKey(_ notification: Notification) {
+        recorder.stop()
+    }
+
     func windowWillClose(_ notification: Notification) {
+        stopSetups()
+    }
+
+    private func stopSetups() {
         recorder.stop()
         faceSetup.cancel()
     }

@@ -27,6 +27,7 @@ final class TouchCamera {
     func prune() {
         let now = Date()
         queue.async { [archive] in
+            guard FileManager.default.fileExists(atPath: Self.folder.path) else { return }
             PrivateFolder.prepare(Self.folder)
             let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path)) ?? []
             for name in archive.expired(names, now: now) {

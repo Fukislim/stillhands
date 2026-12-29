@@ -5,6 +5,7 @@ import IOKit.pwr_mgt
 import StillhandsCore
 
 final class InputBlocker {
+    var onAccessLost: () -> Void = {}
     private let state: AppState
     private let hud: HUD
     private let cover: ScreenCover
@@ -31,6 +32,9 @@ final class InputBlocker {
         camera.onSaved = { [weak self] in self?.photoSaved($0) }
         state.$shortcut.sink { [weak self] in self?.policy.shortcut = $0 }.store(in: &bag)
         state.$isRecording.sink { [weak self] in self?.policy.isRecording = $0 }.store(in: &bag)
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .sink { [weak self] _ in self?.catchUpAfterSleep() }
+            .store(in: &bag)
     }
 
     private static let kinds: [StillhandsCore.EventKind: [NSEvent.EventType]] = [
@@ -43,8 +47,8 @@ final class InputBlocker {
     private static let eventMask: CGEventMask = ([.keyDown, .keyUp, .systemDefined] + kinds.values.joined())
         .reduce(0) { $0 | (1 << $1.rawValue) }
 
-    func start() {
-        guard tap == nil else { return }
+    func start() -> Bool {
+        guard tap == nil else { return true }
         let callback: CGEventTapCallBack = { _, type, event, userInfo in
             let blocker = Unmanaged<InputBlocker>.fromOpaque(userInfo!).takeUnretainedValue()
             return blocker.handle(type: type, event: event)
@@ -55,18 +59,34 @@ final class InputBlocker {
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         ) else {
             state.tapError = "Couldn't start. Remove Stillhands from Accessibility and add it again."
-            return
+            return false
         }
         self.tap = tap
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         state.tapError = nil
+        return true
     }
 
     func stop() {
         perform(session.handle(.quit))
-        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        dropTap()
+    }
+
+    private func dropTap() {
+        if let tap { CFMachPortInvalidate(tap) }
         tap = nil
+    }
+
+    private func isBlockingPossible(with tap: CFMachPort) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        CGEvent.tapEnable(tap: tap, enable: true)
+        return CGEvent.tapIsEnabled(tap: tap)
+    }
+
+    private func catchUpAfterSleep() {
+        guard let end = state.autoUnlockAt else { return }
+        autoUnlockTimer?.fireDate = end
     }
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
@@ -74,7 +94,7 @@ final class InputBlocker {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
         }
-        switch policy.decide(Self.kind(of: type, event)) {
+        switch policy.decide(Self.kind(of: type, event), at: ProcessInfo.processInfo.systemUptime) {
         case .pass:
             return Unmanaged.passUnretained(event)
         case .swallow:
@@ -108,6 +128,7 @@ final class InputBlocker {
 
     private func noteTouch() {
         let now = Date()
+        guard !session.isSettling(at: now) else { return }
         if session.touch(at: now) && state.photoOnTouch { camera.snap(at: now, owner: face) }
         startFaceCheck(at: now)
     }
@@ -166,7 +187,14 @@ final class InputBlocker {
     }
 
     func lock() {
-        guard tap != nil, session.phase == .unlocked else { return }
+        guard let tap, session.phase == .unlocked else { return }
+        guard isBlockingPossible(with: tap) else {
+            dropTap()
+            state.axTrusted = false
+            onAccessLost()
+            hud.show("Can't lock without Accessibility access", symbol: "exclamationmark.triangle.fill")
+            return
+        }
         let categories = state.activeCategories
         if categories.isEmpty {
             hud.show("Nothing selected to lock", symbol: "exclamationmark.triangle.fill")

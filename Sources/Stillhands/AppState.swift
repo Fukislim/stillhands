@@ -34,6 +34,7 @@ final class AppState: ObservableObject {
     init(store: UserDefaults?) {
         self.store = store
         let saved = store?.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
+            .flatMap { $0.validate() == nil ? $0 : nil }
         shortcut = saved ?? .random()
         lockKeyboard = store?.object(forKey: "lockKeyboard") as? Bool ?? true
         lockClicks = store?.object(forKey: "lockClicks") as? Bool ?? true

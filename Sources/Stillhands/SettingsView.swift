@@ -90,6 +90,10 @@ struct SettingsView: View {
                     Text("Press new shortcut… (esc to cancel)")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                } else if state.isLocked {
+                    Text("Hidden while locked")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 } else {
                     ForEach(Array(state.shortcut.keycaps.enumerated()), id: \.offset) { Keycap($0.element) }
                 }

@@ -29,6 +29,7 @@ public struct FaceAttempt: Sendable {
     private var matches = 0
     private var mismatches = 0
     private var detector = BlinkDetector()
+    private var unconfirmedBlink: BlinkDetector.Blink?
     private var blinks: [BlinkDetector.Blink] = []
 
     public init(startedAt: Date, threshold: Float) {
@@ -58,7 +59,9 @@ public struct FaceAttempt: Sendable {
                 mismatches = matched ? 0 : mismatches + 1
                 if mismatches >= Self.mismatchesToEnd { return end() }
             }
-            guard let blink, blink.start >= challengeStartedAt else { return nil }
+            unconfirmedBlink = blink ?? unconfirmedBlink
+            guard matched, eyes != .closed, let blink = unconfirmedBlink, blink.start >= challengeStartedAt else { return nil }
+            unconfirmedBlink = nil
             blinks.append(blink)
             guard Self.isGesture(blinks) else { return .blinked(Self.quickBlinks(blinks)) }
             phase = .verified
