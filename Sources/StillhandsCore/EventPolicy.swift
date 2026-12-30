@@ -7,6 +7,7 @@ public enum InputCategory: String, CaseIterable, Codable, Sendable {
 public enum EventKind: Hashable, Sendable {
     case keyDown(keyCode: UInt16, flags: UInt64, autorepeat: Bool)
     case keyUp(keyCode: UInt16)
+    case modifiers(flags: UInt64)
     case systemDefined(subtype: Int16)
     case pointerMove
     case click
@@ -28,6 +29,8 @@ public struct EventPolicy: Sendable {
     public var active: Set<InputCategory> = []
     public var isRecording = false
     var swallowKeyUp: UInt16?
+    private static let modifierFlags: UInt64 = 0x9E0000
+    private var passedModifiers: UInt64 = 0
     private var wrongShortcutAt = -TimeInterval.infinity
 
     public init(shortcut: Shortcut) { self.shortcut = shortcut }
@@ -50,6 +53,7 @@ public struct EventPolicy: Sendable {
             break
         }
 
+        if case let .modifiers(flags) = event { return decideModifiers(flags & Self.modifierFlags) }
         guard isLocked else { return .pass }
 
         switch event {
@@ -64,8 +68,15 @@ public struct EventPolicy: Sendable {
             return active.contains(.clicks) ? .block : .pass
         case .pointerMove:
             return active.contains(.pointer) ? .blockAndWarp : .pass
-        case .other:
+        case .modifiers, .other:
             return .pass
         }
+    }
+
+    private mutating func decideModifiers(_ held: UInt64) -> Decision {
+        let releasesPassed = passedModifiers & ~held != 0
+        if isLocked && active.contains(.keyboard) && !releasesPassed { return .swallow }
+        passedModifiers = held
+        return .pass
     }
 }

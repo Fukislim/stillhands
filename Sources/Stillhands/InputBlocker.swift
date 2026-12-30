@@ -44,7 +44,7 @@ final class InputBlocker {
         .gesture: [.rotate, .beginGesture, .endGesture, .gesture, .magnify, .swipe, .smartMagnify, .pressure],
     ]
 
-    private static let eventMask: CGEventMask = ([.keyDown, .keyUp, .systemDefined] + kinds.values.joined())
+    private static let eventMask: CGEventMask = ([.keyDown, .keyUp, .flagsChanged, .systemDefined] + kinds.values.joined())
         .reduce(0) { $0 | (1 << $1.rawValue) }
 
     func start() -> Bool {
@@ -121,6 +121,7 @@ final class InputBlocker {
                 autorepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0
             )
         case .keyUp: return .keyUp(keyCode: UInt16(event.getIntegerValueField(.keyboardEventKeycode)))
+        case .flagsChanged: return .modifiers(flags: event.flags.rawValue)
         case .systemDefined: return .systemDefined(subtype: NSEvent(cgEvent: event)?.subtype.rawValue ?? 0)
         case let t: return kinds.first { $0.value.contains { $0 == t } }?.key ?? .other
         }

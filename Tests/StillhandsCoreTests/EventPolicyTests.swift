@@ -127,4 +127,50 @@ import Testing
         #expect(p.decide(Self.chord(Shortcut("T", [.shift, .command])), at: 0) == .pass)
         #expect(p.decide(Self.shortcutDown, at: 0.1) == .toggle)
     }
+
+    static let control: UInt64 = 0x40000
+    static let option: UInt64 = 0x80000
+    static let globe: UInt64 = 0x800000
+    static let capsLock: UInt64 = 0x10000
+
+    static func modifiers(_ p: inout EventPolicy, _ flags: [UInt64]) -> [Decision] {
+        flags.map { p.decide(.modifiers(flags: $0), at: 0) }
+    }
+
+    @Test(arguments: [control, globe, capsLock, control | capsLock])
+    func pressingAModifierTwiceWhileLockedNeverGetsThrough(flag: UInt64) {
+        var p = locked([.keyboard])
+        #expect(Self.modifiers(&p, [flag, 0, flag, 0]) == [.swallow, .swallow, .swallow, .swallow])
+    }
+
+    @Test func modifiersHeldWhileLockingAreReleasedOnce() {
+        var p = EventPolicy(shortcut: Self.shortcut)
+        #expect(Self.modifiers(&p, [Self.control, Self.control | Self.option]) == [.pass, .pass])
+        p.isLocked = true
+        p.active = [.keyboard]
+        #expect(Self.modifiers(&p, [Self.option, Self.option | Self.control, 0, Self.control, 0]) == [.pass, .swallow, .pass, .swallow, .swallow])
+    }
+
+    @Test func aFunctionKeyShortcutDoesNotLeaveItsModifiersStuck() {
+        var p = EventPolicy(shortcut: Self.shortcut)
+        #expect(Self.modifiers(&p, [Self.control, Self.control | Self.option]) == [.pass, .pass])
+        p.isLocked = true
+        p.active = [.keyboard]
+        #expect(Self.modifiers(&p, [Self.control | Self.globe, Self.globe, 0, Self.globe, 0]) == [.pass, .pass, .pass, .swallow, .swallow])
+    }
+
+    @Test func modifiersPassWhileUnlockedOrWithoutKeyboardLock() {
+        var unlocked = EventPolicy(shortcut: Self.shortcut)
+        var clicksOnly = locked([.clicks])
+        for flags in [Self.control, 0, Self.globe, 0] {
+            #expect(unlocked.decide(.modifiers(flags: flags), at: 0) == .pass)
+            #expect(clicksOnly.decide(.modifiers(flags: flags), at: 0) == .pass)
+        }
+    }
+
+    @Test func swallowedModifiersStillUnlock() {
+        var p = locked([.keyboard])
+        #expect(Self.modifiers(&p, [Self.control, Self.shortcut.modifiers.cgFlags]) == [.swallow, .swallow])
+        #expect(p.decide(Self.shortcutDown, at: 0) == .toggle)
+    }
 }
