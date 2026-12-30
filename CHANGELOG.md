@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
 ### Security
 - The shortcut is no longer visible while locked in an open Settings window or ✋ menu.
 - After a wrong combination with two or more modifier keys, the shortcut is ignored for 2 seconds, so sweeping over the keyboard doesn't unlock.
