@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-30
+
+### Security
+- Modifier keys on their own (⌘, ⌥, ⌃, ⇧, Caps Lock, Globe) are blocked while the keyboard is locked, so apps no longer see them. This is meant to stop shortcuts such as pressing ⌃ twice for Dictation. Modifiers held while locking are still released, so none stays stuck.
+
 ## [0.4.0] - 2026-12-30
 
 ### Security

@@ -26,7 +26,7 @@ struct SeededGenerator: RandomNumberGenerator {
             let code = KeyNames.randomPool.randomElement(using: &random)!
             let events: [EventKind] = [
                 .keyDown(keyCode: code, flags: random.next(), autorepeat: .random(using: &random)),
-                .keyUp(keyCode: code), .systemDefined(subtype: EventPolicy.mediaKeySubtype), .pointerMove, .click, .scroll, .gesture,
+                .keyUp(keyCode: code), .modifiers(flags: random.next()), .systemDefined(subtype: EventPolicy.mediaKeySubtype), .pointerMove, .click, .scroll, .gesture,
             ]
             return policy.decide(events.randomElement(using: &random)!, at: TimeInterval(step))
         }

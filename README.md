@@ -98,7 +98,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 
 | Setting | Default | What it does |
 |---|---|---|
-| Keyboard | On | Blocks every key, including media, volume and brightness keys. Your shortcut still works. Modifier keys on their own get through, see [Known limits](#known-limits). |
+| Keyboard | On | Blocks every key, including modifier, media, volume and brightness keys. Your shortcut still works. |
 | Clicks & scrolling | On | Blocks mouse buttons, taps, scrolling and trackpad gestures. |
 | Pointer movement | On | Freezes the cursor where it is. |
 | Black out screens | Off | Also covers every display with black while locked. |
@@ -127,7 +127,7 @@ These are all the settings there are. The shortcut and Open at login live in Set
 ## Known limits
 
 - **Password fields.** While a password field has focus, macOS turns on Secure Input and hides keystrokes from all apps, including Stillhands. Stillhands therefore won't lock at that moment, because it couldn't see your unlock shortcut. For the same reason, if a password field takes focus while locked, typing reaches that field.
-- **Modifier keys on their own.** ⌘, ⌥, ⌃, ⇧, Caps Lock and Globe are not blocked and don't count as a touch. A macOS shortcut made of only those keys, such as pressing Globe or ⌃ twice for Dictation, may still work while locked.
+- **Modifier keys on their own.** ⌘, ⌥, ⌃, ⇧, Caps Lock and Globe are blocked, but they don't count as a touch, so pressing only those takes no photo. Caps Lock may still switch on, so check it after unlocking.
 - **Touch ID prompt.** With **Black out screens** on, the black-out lifts while the prompt is shown, so you can see it. While clicks and keys are locked, the prompt's Cancel button can't be used either; it closes by itself after 30 seconds and Stillhands stays locked. After too many failed fingers macOS locks Touch ID until you enter your password, so Stillhands stays locked until the safety timer.
 - **Face unlock is experimental** and still a work in progress: so far it was tested by one person, on one Mac, without glasses. A video of you, or a photo with the eyes cut out, can fool it, and close relatives may be accepted. Bad light makes it fail, and so does **Black out screens** in a dark room, because the screen no longer lights your face. The shortcut always works. If you will sit in front of the locked Mac for a long time, turn it off: natural blinking can, rarely, look like the gesture. It has only been tried on Apple silicon with macOS 27.
 - **Hardware buttons.** The power / Touch ID button and a forced restart can't be blocked. That's also your last-resort escape.
