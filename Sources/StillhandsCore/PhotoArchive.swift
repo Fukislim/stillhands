@@ -3,9 +3,15 @@ import Foundation
 public struct PhotoArchive: Sendable {
     public static let keepMonths = 3
 
-    private let calendar: Calendar
+    private let timeZone: TimeZone
 
-    public init(calendar: Calendar = .current) { self.calendar = calendar }
+    public init(timeZone: TimeZone = .autoupdatingCurrent) { self.timeZone = timeZone }
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
+    }
 
     public func folderName(for date: Date) -> String { dayFormatter.string(from: date) }
 

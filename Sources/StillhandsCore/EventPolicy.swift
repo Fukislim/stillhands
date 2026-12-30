@@ -1,3 +1,5 @@
+import Foundation
+
 public enum InputCategory: String, CaseIterable, Codable, Sendable {
     case keyboard, clicks, pointer
 }
@@ -19,22 +21,28 @@ public enum Decision: Equatable, Sendable {
 
 public struct EventPolicy: Sendable {
     public static let mediaKeySubtype: Int16 = 8
+    public static let wrongShortcutDelay: TimeInterval = 2
 
     public var shortcut: Shortcut
     public var isLocked = false
     public var active: Set<InputCategory> = []
     public var isRecording = false
     var swallowKeyUp: UInt16?
+    private var wrongShortcutAt = -TimeInterval.infinity
 
     public init(shortcut: Shortcut) { self.shortcut = shortcut }
 
-    public mutating func decide(_ event: EventKind) -> Decision {
+    public mutating func decide(_ event: EventKind, at now: TimeInterval) -> Decision {
         switch event {
         case let .keyDown(code, flags, autorepeat)
             where (isLocked || !isRecording) && shortcut.matches(keyCode: code, cgFlags: flags):
             if autorepeat { return .swallow }
+            if isLocked && now - wrongShortcutAt < Self.wrongShortcutDelay { return .block }
             swallowKeyUp = code
             return .toggle
+        case let .keyDown(code, _, autorepeat) where code == swallowKeyUp:
+            if autorepeat { return .swallow }
+            swallowKeyUp = nil
         case let .keyUp(code) where code == swallowKeyUp:
             swallowKeyUp = nil
             return .swallow
@@ -45,6 +53,9 @@ public struct EventPolicy: Sendable {
         guard isLocked else { return .pass }
 
         switch event {
+        case let .keyDown(_, flags, false) where active.contains(.keyboard) && Modifiers(cgFlags: flags).count >= Shortcut.minModifiers:
+            wrongShortcutAt = now
+            return .block
         case .keyDown, .keyUp:
             return active.contains(.keyboard) ? .block : .pass
         case let .systemDefined(subtype):

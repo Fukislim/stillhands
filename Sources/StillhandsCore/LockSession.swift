@@ -6,6 +6,8 @@ public struct LockSession: Sendable {
     public enum Event: Equatable, Sendable { case unlockRequested, safetyTimer, quit, touchID(Verification), faceVerified }
     public enum Effect: Equatable, Sendable { case none, verify, stillLocked, unlock(message: String) }
 
+    public static let settleTime: TimeInterval = 2
+
     public private(set) var phase = Phase.unlocked
     public private(set) var photos: [TouchPhoto] = []
     private var requireTouchID = false
@@ -32,6 +34,10 @@ public struct LockSession: Sendable {
         photos = []
     }
 
+    public func isSettling(at now: Date) -> Bool {
+        lockedAt.map { now.timeIntervalSince($0) < Self.settleTime } ?? false
+    }
+
     public mutating func touch(at now: Date) -> Bool {
         touchLog.touch(at: now)
     }
@@ -56,7 +62,8 @@ public struct LockSession: Sendable {
     }
 
     private func subject(of photo: TouchPhoto) -> TouchPhoto.Subject? {
-        faceVerified && photo.takenAt >= faceAttemptAt && photo.showsOnePersonAtMost ? .owner : photo.subject
+        let isOwner = faceVerified && photo.takenAt >= faceAttemptAt && photo.showsOnePersonAtMost && photo.subject != .someoneElse
+        return isOwner ? .owner : photo.subject
     }
 
     public mutating func handle(_ event: Event) -> Effect {

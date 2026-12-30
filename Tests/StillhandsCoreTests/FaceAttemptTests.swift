@@ -10,6 +10,7 @@ import Testing
     static let owner = Frame.face(similarity: 0.8, openness: 0.3)
     static let ownerBlinking = Frame.face(similarity: 0.1, openness: 0.05)
     static let stranger = Frame.face(similarity: 0.1, openness: 0.3)
+    static let narrowStranger = Frame.face(similarity: 0.1, openness: 0.2)
 
     struct Script {
         var steps: [(Frame, TimeInterval)] = []
@@ -64,7 +65,10 @@ import Testing
         Case("no face at all", Script().hold(.noFace, 5), [.ended]),
         Case("a missing face breaks the streak", (0..<60).reduce(Script()) { s, _ in s.hold(owner, 0.06).hold(.noFace, 0.03) }, [.ended]),
         Case("nothing after the end", Script().hold(stranger, 5).hold(owner, 0.5).blinks(3), [.ended]),
-        Case("nothing after verifying", Script().hold(owner, 0.5).blinks(3).hold(stranger, 1), [.recognized, .blinked(1), .blinked(2), .verified]),
+        Case("a photo of the owner, then someone else blinking with narrower eyes",
+             (0..<3).reduce(Script().hold(owner, 0.2).hold(.noFace, 0.3)) { s, _ in s.hold(narrowStranger, 0.15).hold(ownerBlinking, 0.1) }.hold(narrowStranger, 0.3).hold(owner, 0.1).hold(.noFace, 1),
+             [.recognized, .blinked(1), .ended]),
+        Case("nothing after verifying", Script().hold(owner, 0.5).blinks(3).hold(owner, 0.1).hold(stranger, 1), [.recognized, .blinked(1), .blinked(2), .verified]),
     ]
 
     @Test(arguments: cases) func outcomes(_ c: Case) {

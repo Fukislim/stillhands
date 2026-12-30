@@ -35,6 +35,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
                 item.button?.image = style.image(locked: locked, dimmed: !trusted || error != nil)
             }
             .store(in: &bag)
+        state.$isLocked.filter { $0 }.sink { [menu] _ in menu.cancelTracking() }.store(in: &bag)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) { rebuild() }

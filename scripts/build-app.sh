@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 APP=dist/Stillhands.app
+SIGN=(codesign --force --options runtime --entitlements Resources/Stillhands.entitlements)
 
 swift build -c release --arch arm64 --arch x86_64
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Stillhands"
@@ -23,10 +24,10 @@ if [[ -n "$IDENTITY" && -n "${STILLHANDS_KEYCHAIN_PASSWORD:-}" ]]; then
     ORIGINAL=$(security list-keychains -d user | tr -d '"' | xargs)
     trap 'security list-keychains -d user -s $ORIGINAL' EXIT
     security list-keychains -d user -s $ORIGINAL "$KEYCHAIN"
-    codesign --force --sign "$IDENTITY" "$APP"
+    "${SIGN[@]}" --sign "$IDENTITY" "$APP"
 else
     echo "note: ad-hoc signing; run scripts/setup-signing.sh to keep Accessibility access across rebuilds"
-    codesign --force --sign - "$APP"
+    "${SIGN[@]}" --sign - "$APP"
 fi
 ditto -c -k --keepParent "$APP" "dist/Stillhands-$VERSION.zip"
 echo "built $APP and dist/Stillhands-$VERSION.zip"

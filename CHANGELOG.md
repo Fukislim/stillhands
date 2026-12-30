@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### Security
+- The shortcut is no longer visible while locked in an open Settings window or ✋ menu.
+- After a wrong combination with two or more modifier keys, the shortcut is ignored for 2 seconds, so sweeping over the keyboard doesn't unlock.
+- Face unlock counts a blink only once the face is recognised again after it. Showing a photo of you and then blinking with other, narrower eyes no longer works.
+- Locking stops a running face setup, so nobody else can finish it.
+- The app runs with macOS's hardened runtime, which stops other programs from loading code into it.
+
+### Changed
+- Touches in the first 2 seconds after locking don't count and take no photo.
+- Unlocking with your face no longer deletes a photo that clearly shows someone else.
+- Photo folders always use the Gregorian calendar, and photo times follow the time zone when you travel.
+- The photo folder is created with the first photo, not at launch.
+
+### Fixed
+- Photos and face unlock use the external webcam when the lid is closed.
+- When Accessibility access is taken away, Stillhands says it can't lock instead of showing "Input locked", and recovers once access is back.
+- The safety timer fires on time after the Mac has slept.
+- Holding the shortcut's key a little longer than its modifiers no longer counts as a touch or types into the app in front.
+- Recording a shortcut stops when the Settings window loses focus.
+- A damaged saved shortcut is replaced by a new random one.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

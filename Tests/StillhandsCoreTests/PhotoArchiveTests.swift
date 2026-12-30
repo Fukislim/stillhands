@@ -3,11 +3,7 @@ import Testing
 @testable import StillhandsCore
 
 @Suite struct PhotoArchiveTests {
-    static let archive: PhotoArchive = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
-        return PhotoArchive(calendar: calendar)
-    }()
+    static let archive = PhotoArchive(timeZone: TimeZone(identifier: "Europe/Amsterdam")!)
 
     static func date(_ s: String) -> Date {
         let f = ISO8601DateFormatter()

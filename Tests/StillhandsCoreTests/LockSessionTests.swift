@@ -69,6 +69,12 @@ import Testing
         #expect(session.handle(.unlockRequested) == .unlock(message: message))
     }
 
+    @Test func lettingGoRightAfterLockingIsNotATouch() {
+        var session = LockSession()
+        session.lock(at: Self.start, requireTouchID: false)
+        #expect([0, 1.9, 2, 60].map { session.isSettling(at: Self.start.addingTimeInterval($0)) } == [true, true, false, false])
+    }
+
     @Test func savedPhotosBelongToTheLockTheyWereTakenIn() {
         var session = LockSession()
         session.photoSaved(Self.photo(0))
@@ -126,10 +132,12 @@ import Testing
     }
 
     @Test(arguments: [
-        (10, [0.2], true),
+        (10, [0.4], true),
+        (10, [nil], true),
         (10, [], true),
+        (10, [0.2], false),
         (10, [0.8, 0.2], false),
-        (3, [0.2], false),
+        (3, [0.4], false),
     ] as [(TimeInterval, [Float?], Bool)])
     func aPhotoFromTheAttemptThatUnlockedIsTheOwner(takenAt: TimeInterval, faces: [Float?], dropped: Bool) {
         var session = LockSession()

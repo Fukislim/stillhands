@@ -1,4 +1,6 @@
 public struct Shortcut: Codable, Hashable, Sendable {
+    static let minModifiers = 2
+
     public var keyCode: UInt16
     public var modifiers: Modifiers
 
@@ -24,7 +26,7 @@ public struct Shortcut: Codable, Hashable, Sendable {
     }
 
     public func validate() -> Invalid? {
-        if modifiers.count < 2 { return .tooFewModifiers }
+        if modifiers.count < Self.minModifiers { return .tooFewModifiers }
         if KeyNames.name(for: keyCode) == nil || keyCode == KeyNames.escape { return .unsupportedKey }
         if Self.reserved.contains(self) { return .reserved }
         return nil

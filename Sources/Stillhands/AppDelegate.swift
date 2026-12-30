@@ -48,18 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CameraFeed.requestAccess { self?.state.cameraAllowed = $0 }
         }
 
-        if AXIsProcessTrusted() {
-            state.axTrusted = true
-            blocker.start()
-        } else {
+        blocker.onAccessLost = { [weak self] in self?.waitForAccess() }
+        waitForAccess()
+        if !state.axTrusted {
             let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
-            permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
-                guard AXIsProcessTrusted(), let self else { return }
-                timer.invalidate()
-                state.axTrusted = true
-                blocker.start()
-            }
         }
 
         if !state.didOnboard {
@@ -69,6 +62,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.state.didOnboard = true
             }
         }
+    }
+
+    private func waitForAccess() {
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
+            guard let self, AXIsProcessTrusted(), blocker.start() else { return }
+            timer.invalidate()
+            state.axTrusted = true
+        }
+        permissionTimer?.fire()
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -8,6 +8,7 @@ let package = Package(
         .target(name: "StillhandsCore"),
         .executableTarget(name: "Stillhands", dependencies: ["StillhandsCore"]),
         .testTarget(name: "StillhandsCoreTests", dependencies: ["StillhandsCore"]),
+        .testTarget(name: "StillhandsTests", dependencies: ["Stillhands"]),
     ],
     swiftLanguageModes: [.v5]
 )

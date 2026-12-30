@@ -39,6 +39,11 @@ import Testing
         #expect(KeyNames.randomPool.count == 36)
     }
 
+    @Test func ignoresUnknownModifierBits() {
+        #expect(Modifiers(rawValue: 48).count == 0)
+        #expect(Modifiers(rawValue: 0xFF) == [.control, .option, .shift, .command])
+    }
+
     @Test func validation() {
         #expect(Shortcut("J", [.command]).validate() == .tooFewModifiers)
         #expect(Shortcut("4", [.shift, .command]).validate() == .reserved)

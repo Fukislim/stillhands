@@ -53,6 +53,6 @@ final class CameraFeed: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 
     private static func camera() -> AVCaptureDevice? {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified)
-            .devices.first ?? AVCaptureDevice.default(for: .video)
+            .devices.first { !$0.isSuspended } ?? AVCaptureDevice.default(for: .video)
     }
 }
